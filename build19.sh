@@ -128,6 +128,9 @@ common_env_exports() {
     export MISTOS_MAINTAINER="xc112lg"
     export INFINITY_MAINTAINER=xc112lg
     export WITH_SU=true
+    export TARGET_USES_MINI_GAPPS=false
+    export TARGET_SUPPORTS_QUICK_TAP=true
+    export BYPASS_CHARGE_SUPPORTED=true
     sed -i '$a ro.surface_flinger.supports_background_blur=1' device/xiaomi/blossom/system.prop
     sed -i '$a -include vendor/evolution-priv/keys/keys.mk' device/xiaomi/blossom/lineage_blossom.mk
     sed -i '$a SELINUX_IGNORE_NEVERALLOWS := true' device/xiaomi/blossom/BoardConfig.mk
@@ -221,10 +224,8 @@ run_evolution() {
     cd -
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     . build/envsetup.sh
-    export WITH_GMS=false
-    export TARGET_INCLUDE_BCR=false
-    common_env_exports
-export WITH_ADB_INSECURE=true 
+
+common_env_exports
 grep -q '^[[:space:]]*# props\.append("ro\.adb\.secure=1")' build/soong/scripts/gen_build_prop.py ||
 sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("ro.adb.secure=1")/' build/soong/scripts/gen_build_prop.py
     cat build/soong/scripts/gen_build_prop.py
@@ -246,34 +247,10 @@ git -C vendor/extras diff -- evolution.mk
     # sed -i '/<string-array name="emoji_style_entries">/,/<\/string-array>/{/emoji_style_stock/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/<string-array name="emoji_style_values">/,/<\/string-array>/{/<item>android<\/item>/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/fonts_customization_emoji_\(ios\|samsung\|swiftui\|facebook\)\.xml/d' vendor/extras/evolution.mk
-    sed -i '/\/class\/typec.*sysfs_usb_nonplat/d' device/mediatek/sepolicy_vndr/basic/non_plat/genfs_contexts
-    perl -0pi -e 's/cc_prebuilt_library_shared\s*\{\s*name:\s*"libui-v32",.*?^\}//ms' vndk/Android.bp
-D=device/xiaomi/blossom/sepolicy
-# type + labeling already come from the platform; vendor can't see/redeclare it
-sed -i '/per_boot_file/d' $D/vendor/file.te $D/vendor/file_contexts \
-                          $D/vendor/init.te $D/vendor/kernel.te $D/vendor/toolbox.te
-# same rules, but in system_ext private where the type is visible
-cat >> $D/private/init.te <<'EOF'
-
-allow init per_boot_file:file ioctl;
-allowxperm init per_boot_file:file ioctl { F2FS_IOC_SET_PIN_FILE };
-EOF
-cat >> $D/private/kernel.te <<'EOF'
-allow kernel per_boot_file:file r_file_perms;
-EOF
-cat >> $D/private/toolbox.te <<'EOF'
-allow toolbox per_boot_file:dir create_dir_perms;
-allow toolbox per_boot_file:file create_file_perms;
-EOF
+    
+    
 
 
-
-# if grep -q 'debug.SetMemoryLimit(40 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
-#     echo "Soong memory limit patch already applied, skipping."
-# else
-#     curl -Ls https://github.com/yaap-17-stone/build_soong/commit/f9c27b0b9298f6eeee9a850346e0a646c3eaeb87.patch | \
-#         git -C build/soong am
-# fi
 
 if grep -q 'debug.SetMemoryLimit(55 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
     echo "Soong memory limit patch already applied, skipping."
@@ -281,9 +258,6 @@ else
     curl -Ls https://github.com/xc112lg/build_soong/commit/79778bd182d3d06aadf8be9e6d8b3abae15bdb77.patch | \
         git -C build/soong am
 fi
-
-
-
 
 
     lunch lineage_blossom-cp2a-user
@@ -334,44 +308,10 @@ run_crdroid() {
     cd -
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     . build/envsetup.sh
-    export WITH_GMS=false
-    export TARGET_INCLUDE_BCR=false
-    common_env_exports
-export WITH_ADB_INSECURE=true 
+
+common_env_exports
 grep -q '^[[:space:]]*# props\.append("ro\.adb\.secure=1")' build/soong/scripts/gen_build_prop.py ||
 sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("ro.adb.secure=1")/' build/soong/scripts/gen_build_prop.py
-    # sed -i '\|vendor/extras/prebuilt/product/fonts,\$(TARGET_COPY_OUT_PRODUCT)/fonts|d' vendor/extras/evolution.mk
-    # sed -i '/<string-array name="emoji_style_entries">/,/<\/string-array>/{/emoji_style_stock/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
-    # sed -i '/<string-array name="emoji_style_values">/,/<\/string-array>/{/<item>android<\/item>/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
-    # sed -i '/fonts_customization_emoji_\(ios\|samsung\|swiftui\|facebook\)\.xml/d' vendor/extras/evolution.mk
-    sed -i '/\/class\/typec.*sysfs_usb_nonplat/d' device/mediatek/sepolicy_vndr/basic/non_plat/genfs_contexts
-    perl -0pi -e 's/cc_prebuilt_library_shared\s*\{\s*name:\s*"libui-v32",.*?^\}//ms' device/xiaomi/blossom/vndk/Android.bp
-D=device/xiaomi/blossom/sepolicy
-# type + labeling already come from the platform; vendor can't see/redeclare it
-sed -i '/per_boot_file/d' $D/vendor/file.te $D/vendor/file_contexts \
-                          $D/vendor/init.te $D/vendor/kernel.te $D/vendor/toolbox.te
-# same rules, but in system_ext private where the type is visible
-cat >> $D/private/init.te <<'EOF'
-
-allow init per_boot_file:file ioctl;
-allowxperm init per_boot_file:file ioctl { F2FS_IOC_SET_PIN_FILE };
-EOF
-cat >> $D/private/kernel.te <<'EOF'
-allow kernel per_boot_file:file r_file_perms;
-EOF
-cat >> $D/private/toolbox.te <<'EOF'
-allow toolbox per_boot_file:dir create_dir_perms;
-allow toolbox per_boot_file:file create_file_perms;
-EOF
-
-
-
-# if grep -q 'debug.SetMemoryLimit(40 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
-#     echo "Soong memory limit patch already applied, skipping."
-# else
-#     curl -Ls https://github.com/yaap-17-stone/build_soong/commit/f9c27b0b9298f6eeee9a850346e0a646c3eaeb87.patch | \
-#         git -C build/soong am
-# fi
 
 if grep -q 'debug.SetMemoryLimit(55 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
     echo "Soong memory limit patch already applied, skipping."
@@ -385,24 +325,6 @@ fi
 #PRODUCT_PROPERTY_OVERRIDES += ro.adb.secure=0
 #EOF
 
-cat >> device/xiaomi/blossom/device.mk << 'EOF'
-
-# ADB authentication configuration (development builds only)
-PRODUCT_SYSTEM_PROPERTIES += \
-    ro.adb.secure=0
-EOF
-
-
-
-cat >> device/xiaomi/blossom/system.prop << 'EOF'
-
-# INFI About Phone
-persist.service.adb.enable=1
-persist.service.debuggable=1
-persist.sys.usb.config=mtp,adb
-#ro.debuggable=1
-ro.adb.secure=0
-EOF
 
 
     lunch lineage_blossom-cp2a-userdebug
@@ -410,7 +332,7 @@ EOF
     m bacon
 
     run_upload_crdroid
-    grep -n "class IsimFileHandler" frameworks/opt/telephony/src/java/com/android/internal/telephony/uicc/IsimFileHandler.java > a.txt
+    
 }
 
 # ------------------------------------------------------------------------------
@@ -432,8 +354,7 @@ run_alphadroid() {
     #sed -i "\$a ro.alpha.maintainer=xc112lg | How's Your Day" device/xiaomi/blossom/system.prop
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     . build/envsetup.sh
-    export WITH_GMS=false
-    export TARGET_INCLUDE_BCR=false
+
     common_env_exports
 
     breakfast blossom
@@ -462,25 +383,9 @@ sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("
     # sed -i '/<string-array name="emoji_style_entries">/,/<\/string-array>/{/emoji_style_stock/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/<string-array name="emoji_style_values">/,/<\/string-array>/{/<item>android<\/item>/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/fonts_customization_emoji_\(ios\|samsung\|swiftui\|facebook\)\.xml/d' vendor/extras/evolution.mk
-    sed -i '/\/class\/typec.*sysfs_usb_nonplat/d' device/mediatek/sepolicy_vndr/basic/non_plat/genfs_contexts
-    perl -0pi -e 's/cc_prebuilt_library_shared\s*\{\s*name:\s*"libui-v32",.*?^\}//ms' device/xiaomi/blossom/vndk/Android.bp
-D=device/xiaomi/blossom/sepolicy
-# type + labeling already come from the platform; vendor can't see/redeclare it
-sed -i '/per_boot_file/d' $D/vendor/file.te $D/vendor/file_contexts \
-                          $D/vendor/init.te $D/vendor/kernel.te $D/vendor/toolbox.te
-# same rules, but in system_ext private where the type is visible
-cat >> $D/private/init.te <<'EOF'
+    
+    
 
-allow init per_boot_file:file ioctl;
-allowxperm init per_boot_file:file ioctl { F2FS_IOC_SET_PIN_FILE };
-EOF
-cat >> $D/private/kernel.te <<'EOF'
-allow kernel per_boot_file:file r_file_perms;
-EOF
-cat >> $D/private/toolbox.te <<'EOF'
-allow toolbox per_boot_file:dir create_dir_perms;
-allow toolbox per_boot_file:file create_file_perms;
-EOF
 
 mv hardware/mediatek/interfaces/hardware/lbs/1.0/Android.bp hardware/mediatek/interfaces/hardware/lbs/1.0/Android.bp.disabled
 
@@ -527,12 +432,7 @@ grep -n 'VINTF' "$DM"
 
 echo 'SKIP_VINTF_COMPAT_CHECK := true' >> device/xiaomi/blossom/BoardConfig.mk
 
-# if grep -q 'debug.SetMemoryLimit(40 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
-#     echo "Soong memory limit patch already applied, skipping."
-# else
-#     curl -Ls https://github.com/yaap-17-stone/build_soong/commit/f9c27b0b9298f6eeee9a850346e0a646c3eaeb87.patch | \
-#         git -C build/soong am
-# fi
+
 
 if grep -q 'debug.SetMemoryLimit(55 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
     echo "Soong memory limit patch already applied, skipping."
@@ -562,8 +462,7 @@ fi
     sed -i '$a -include vendor/evolution-priv/keys/keys.mk' device/xiaomi/blossom/infinity_blossom.mk
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     . build/envsetup.sh
-    export WITH_GMS=false
-    export TARGET_INCLUDE_BCR=false
+
     common_env_exports
 
     lunch infinity_blossom-user
@@ -590,10 +489,8 @@ run_lineage() {
     cd -
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     . build/envsetup.sh
-    export WITH_GMS=false
-    export TARGET_INCLUDE_BCR=false
-    common_env_exports
-export WITH_ADB_INSECURE=true 
+
+common_env_exports
 
 
 cat >> device/xiaomi/blossom/device.mk << 'EOF'
@@ -630,34 +527,13 @@ sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("
     # sed -i '/<string-array name="emoji_style_entries">/,/<\/string-array>/{/emoji_style_stock/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/<string-array name="emoji_style_values">/,/<\/string-array>/{/<item>android<\/item>/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/fonts_customization_emoji_\(ios\|samsung\|swiftui\|facebook\)\.xml/d' vendor/extras/evolution.mk
-    sed -i '/\/class\/typec.*sysfs_usb_nonplat/d' device/mediatek/sepolicy_vndr/basic/non_plat/genfs_contexts
-    perl -0pi -e 's/cc_prebuilt_library_shared\s*\{\s*name:\s*"libui-v32",.*?^\}//ms' device/xiaomi/blossom/vndk/Android.bp
-D=device/xiaomi/blossom/sepolicy
-# type + labeling already come from the platform; vendor can't see/redeclare it
-sed -i '/per_boot_file/d' $D/vendor/file.te $D/vendor/file_contexts \
-                          $D/vendor/init.te $D/vendor/kernel.te $D/vendor/toolbox.te
-# same rules, but in system_ext private where the type is visible
-cat >> $D/private/init.te <<'EOF'
-
-allow init per_boot_file:file ioctl;
-allowxperm init per_boot_file:file ioctl { F2FS_IOC_SET_PIN_FILE };
-EOF
-cat >> $D/private/kernel.te <<'EOF'
-allow kernel per_boot_file:file r_file_perms;
-EOF
-cat >> $D/private/toolbox.te <<'EOF'
-allow toolbox per_boot_file:dir create_dir_perms;
-allow toolbox per_boot_file:file create_file_perms;
-EOF
+    
+    
 
 
 
-# if grep -q 'debug.SetMemoryLimit(40 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
-#     echo "Soong memory limit patch already applied, skipping."
-# else
-#     curl -Ls https://github.com/yaap-17-stone/build_soong/commit/f9c27b0b9298f6eeee9a850346e0a646c3eaeb87.patch | \
-#         git -C build/soong am
-# fi
+
+
 
 if grep -q 'debug.SetMemoryLimit(55 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
     echo "Soong memory limit patch already applied, skipping."
@@ -692,8 +568,7 @@ run_lunaris() {
 
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     . build/envsetup.sh
-    export WITH_GMS=false
-    export TARGET_INCLUDE_BCR=false
+
     export ro.lunaris.maintainer=xc112lg
     common_env_exports
     sed -i "\$a ro.lunaris.maintainer=xc112lg | How's Your Day" device/xiaomi/blossom/system.prop
@@ -734,31 +609,42 @@ run_axion() {
 # ------------------------------------------------------------------------------
 run_mist() {
     common_prep
-    rm -rf .repo/local_manifests
-    repo init -u https://github.com/Project-Mist-OS/manifest.git -b 16.2 --git-lfs --depth=1
+    rm -rf .repo/local_manifests 
+    repo init -u https://github.com/Project-Mist-OS/manifest.git -b 17.0 --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
-    curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
+    repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --prune --optimized-fetch
+    cd build/soong
+    git fetch https://github.com/PixelOS-AOSP/android_build_soong refs/changes/93/10693/2 && git cherry-pick FETCH_HEAD
+    cd -
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
-    sed -i '$a MISTOS_MAINTAINER := "xc112lg"' device/xiaomi/blossom/lineage_blossom.mk
-    perl -0pi -e '
-my @names = (
-  "libprotobuf-cpp-full-3.9.1-vendorcompat",
-  "libprotobuf-cpp-lite-3.9.1-vendorcompat",
-  "libprotobuf-cpp-full-21.12-vendorcompat",
-  "libprotobuf-cpp-lite-21.12-vendorcompat",
-);
-for my $n (@names) {
-    s/\n[a-z_]+\s*\{(?:[^{}]|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})*name:\s*"\Q$n\E"(?:[^{}]|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})*\}\n/\n/s;
-}
-' hardware/lineage/compat/Android.bp
-   
     . build/envsetup.sh
-    export WITH_GMS=false
-    export TARGET_INCLUDE_BCR=false
-    export TARGET_USES_MINI_GAPPS=false
-    export TARGET_SUPPORTS_QUICK_TAP=true
-    export BYPASS_CHARGE_SUPPORTED=true
-    common_env_exports
+
+common_env_exports
+grep -q '^[[:space:]]*# props\.append("ro\.adb\.secure=1")' build/soong/scripts/gen_build_prop.py ||
+sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("ro.adb.secure=1")/' build/soong/scripts/gen_build_prop.py
+
+if grep -q 'debug.SetMemoryLimit(55 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
+    echo "Soong memory limit patch already applied, skipping."
+else
+    curl -Ls https://github.com/xc112lg/build_soong/commit/79778bd182d3d06aadf8be9e6d8b3abae15bdb77.patch | \
+        git -C build/soong am
+fi
+
+cat >> device/xiaomi/blossom/system.prop << 'EOF'
+
+# INFI About Phone
+ro.mist.display=1320 x 2868, 120 hz
+ro.mist.battery=5567mah
+ro.mist.soc=Apple A20 Pro
+ro.mist.camera=48MP + 48MP + 48MP
+ro.mist.front=18MP
+ro.mist.platform=A20 Pro (2nm)
+ro.mist.screen=6.9' Super Retina XDR OLED
+ro.mist.device.name=iPhone 18 Pro Max Fully Paid
+EOF
+
+
+
 
     mistify blossom user
     m installclean
@@ -777,8 +663,7 @@ run_penguinos() {
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
     curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
     . build/envsetup.sh
-    export WITH_GMS=false
-    export TARGET_INCLUDE_BCR=false
+
     common_env_exports
 
     ./rom-build.sh blossom

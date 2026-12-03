@@ -612,7 +612,7 @@ run_mist() {
     rm -rf .repo/local_manifests 
     repo init -u https://github.com/Project-Mist-OS/manifest.git -b 17.0 --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
-    repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --prune --optimized-fetch
+    curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
     cd build/soong
     git fetch https://github.com/PixelOS-AOSP/android_build_soong refs/changes/93/10693/2 && git cherry-pick FETCH_HEAD
     cd -

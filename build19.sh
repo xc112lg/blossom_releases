@@ -179,7 +179,7 @@ cat > packages/apps/CarrierConfig/assets/carrier_config_carrierid_2237_China-Tel
 </carrier_config>
 EOF
 
-
+sed -i '/\/class\/typec.*sysfs_usb_nonplat/d' device/mediatek/sepolicy_vndr/basic/non_plat/genfs_contexts
 
 
 F=frameworks/opt/telephony/src/java/com/android/internal/telephony/uicc/IsimFileHandler.java

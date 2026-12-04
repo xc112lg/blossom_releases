@@ -1060,7 +1060,7 @@ run_upload_infinity() {
         "NFC not working" \
         "Drop NFC completly" \
         "Debloated
-Nadeko Kernel
+Sashimi Kernel
 Builder dont check its own build"
 }
 

@@ -1076,7 +1076,7 @@ run_upload_infinity() {
     stage_artifacts
     release_and_notify \
         "InfinityX-17-$(date '+%Y%m%d')" \
-        "https://avatars.githubusercontent.com/u/155563206?s=200&v=4" \
+        "https://raw.githubusercontent.com/ProjectInfinity-X/.github/main/profile/Infinity.png" \
         "ProjectInfinity-X" \
         "InfinityX" \
         "NFC not working" \

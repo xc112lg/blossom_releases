@@ -32,6 +32,16 @@
 shopt -s nullglob
 exec 2>/dev/null
 
+on_interrupt() {
+    trap - INT TERM
+    exec >/dev/null 2>&1
+    kill 0 2>/dev/null || true
+    exit 130
+}
+trap on_interrupt INT TERM
+
+
+
 TARGET="${1:-}"
 MODE="${2:-build}"
 

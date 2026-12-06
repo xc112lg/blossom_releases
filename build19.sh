@@ -332,7 +332,7 @@ fi
 
 
 
-    lunch lineage_blossom-cp2a-userdebug
+    lunch lineage_blossom-cp2a-user
     m installclean
     m bacon
 

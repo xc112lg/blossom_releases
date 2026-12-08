@@ -655,8 +655,11 @@ run_penguinos() {
     rm -rf .repo/local_manifests
     repo init -u https://github.com/Project-PenguinOS/manifest.git -b celerity  --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
-    curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
-    . build/envsetup.sh
+    curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash || echo "⚠ repo sync had errors, continuing anyway..." >&2
+    
+        
+        
+        . build/envsetup.sh
 
     common_env_exports
 

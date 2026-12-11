@@ -40,8 +40,6 @@ on_interrupt() {
 }
 trap on_interrupt INT TERM
 
-
-
 TARGET="${1:-}"
 MODE="${2:-build}"
 
@@ -188,16 +186,12 @@ common_env_exports() {
        # source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
    source <(curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/rbe_env.sh) >/dev/null 2>&1
 
-
-
-
 cat > packages/apps/CarrierConfig/assets/carrier_config_carrierid_2581_DITO-Telecommunity-Corporation.xml << 'EOF'
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <carrier_config>
     <boolean name="carrier_volte_available_bool" value="true"/>
 </carrier_config>
 EOF
-
 
 cat > packages/apps/CarrierConfig/assets/carrier_config_carrierid_2237_China-Telecom.xml << 'EOF'
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
@@ -232,7 +226,6 @@ EOF
 
 sed -i '/\/class\/typec.*sysfs_usb_nonplat/d' device/mediatek/sepolicy_vndr/basic/non_plat/genfs_contexts
 
-
 F=frameworks/opt/telephony/src/java/com/android/internal/telephony/uicc/IsimFileHandler.java
 
 if [ ! -f "$F" ]; then
@@ -248,8 +241,7 @@ elif grep -q '^public class IsimFileHandler extends IccFileHandler' "$F"; then
 else
     echo "error: unexpected IsimFileHandler declaration, not patched" >&2
     exit 1
-fi  
-
+fi
 
 #sed -i '/power-service\\.lineage-libperfmgr/d' device/lineage/sepolicy/common/vendor/file_contexts
 #grep -c "lineage-libperfmgr" device/lineage/sepolicy/common/vendor/file_contexts
@@ -289,17 +281,11 @@ perl -i.bak -pe '
 ' vendor/extras/evolution.mk
 
 git -C vendor/extras diff -- evolution.mk
-    
+
     # sed -i '\|vendor/extras/prebuilt/product/fonts,\$(TARGET_COPY_OUT_PRODUCT)/fonts|d' vendor/extras/evolution.mk
     # sed -i '/<string-array name="emoji_style_entries">/,/<\/string-array>/{/emoji_style_stock/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/<string-array name="emoji_style_values">/,/<\/string-array>/{/<item>android<\/item>/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/fonts_customization_emoji_\(ios\|samsung\|swiftui\|facebook\)\.xml/d' vendor/extras/evolution.mk
-    
-    
-
-
-
-
 
     lunch lineage_blossom-cp2a-user
     m installclean
@@ -345,30 +331,25 @@ run_crdroid() {
     repo init -u https://github.com/crdroidandroid/android.git -b 17.0 --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
 
-
     sync_rom_sources
 
-    
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     apply_soong_patches || return 1
     . build/envsetup.sh
 
 common_env_exports
 
-
 #cat >> device/xiaomi/blossom/device.mk << 'EOF'
 
 #PRODUCT_PROPERTY_OVERRIDES += ro.adb.secure=0
 #EOF
-
-
 
     lunch lineage_blossom-cp2a-user
     m installclean
     m bacon
 
     run_upload_crdroid
-    
+
 }
 
 # ------------------------------------------------------------------------------
@@ -411,14 +392,13 @@ run_infinity() {
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
     sync_rom_sources
 
-export WITH_ADB_INSECURE=true 
+export WITH_ADB_INSECURE=true
     cat build/soong/scripts/gen_build_prop.py
-   
+
     # sed -i '\|vendor/extras/prebuilt/product/fonts,\$(TARGET_COPY_OUT_PRODUCT)/fonts|d' vendor/extras/evolution.mk
     # sed -i '/<string-array name="emoji_style_entries">/,/<\/string-array>/{/emoji_style_stock/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/<string-array name="emoji_style_values">/,/<\/string-array>/{/<item>android<\/item>/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/fonts_customization_emoji_\(ios\|samsung\|swiftui\|facebook\)\.xml/d' vendor/extras/evolution.mk
-
 
 cat >> device/xiaomi/blossom/system.prop << 'EOF'
 
@@ -427,7 +407,6 @@ ro.product.marketname=iPhone 18 Pro Max Fully Paid
 ro.infinity.soc=A20 Pro
 ro.infinity.camera=48MP + 48MP + 48MP
 EOF
-
 
 DM=device/xiaomi/blossom/device.mk
 
@@ -440,28 +419,17 @@ fi
 
 grep -n 'VINTF' "$DM"
 
-
 # sed -i 's|^DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE|#DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE|' device/xiaomi/blossom/BoardConfig.mk
 
 echo 'SKIP_VINTF_COMPAT_CHECK := true' >> device/xiaomi/blossom/BoardConfig.mk
 
-
-
-
-
-
-
-
-
-
-
     sed -i 's/lineage_blossom/infinity_blossom/g' device/xiaomi/blossom/AndroidProducts.mk
     sed -i 's/^PRODUCT_NAME := lineage_blossom$/PRODUCT_NAME := infinity_blossom/' device/xiaomi/blossom/lineage_blossom.mk
     grep '^PRODUCT_NAME' device/xiaomi/blossom/lineage_blossom.mk
-    
+
     # 1. Rename the makefile FIRST so subsequent modifications hit the right file
     mv device/xiaomi/blossom/lineage_blossom.mk device/xiaomi/blossom/infinity_blossom.mk
-    
+
     # 2. Now perform modifications using the correct filename
     sed -i 's#$(call inherit-product, vendor/lineage/config/common_full_phone.mk)#$(call inherit-product, vendor/infinity/config/common_full_phone.mk)#' device/xiaomi/blossom/infinity_blossom.mk
     sed -i '$a -include vendor/evolution-priv/keys/keys.mk' device/xiaomi/blossom/infinity_blossom.mk
@@ -487,8 +455,8 @@ run_lineage() {
     common_prep
 
     rm -rf .repo/local_manifests
-    
-    rm -rf .repo/local_manifests 
+
+    rm -rf .repo/local_manifests
     repo init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
     sync_rom_sources
@@ -497,7 +465,6 @@ run_lineage() {
     . build/envsetup.sh
 
 common_env_exports
-
 
 cat >> device/xiaomi/blossom/device.mk << 'EOF'
 
@@ -513,9 +480,6 @@ $(call add-product-dex-preopt-module-config, mediatek-telephony-base, disable)
 $(call add-product-dex-preopt-module-config, mediatek-telephony-common, disable)
 EOF
 
-
-
-
 cat >> device/xiaomi/blossom/system.prop << 'EOF'
 
 # INFI About Phone
@@ -525,25 +489,10 @@ persist.sys.usb.config=mtp,adb
 ro.adb.secure=0
 EOF
 
-
-
     # sed -i '\|vendor/extras/prebuilt/product/fonts,\$(TARGET_COPY_OUT_PRODUCT)/fonts|d' vendor/extras/evolution.mk
     # sed -i '/<string-array name="emoji_style_entries">/,/<\/string-array>/{/emoji_style_stock/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/<string-array name="emoji_style_values">/,/<\/string-array>/{/<item>android<\/item>/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/fonts_customization_emoji_\(ios\|samsung\|swiftui\|facebook\)\.xml/d' vendor/extras/evolution.mk
-    
-    
-
-
-
-
-
-
-
-
-
-
-
 
 #sed -i '/name: "ImsService",/,/^}/ s/privileged: true,/privileged: true,\n\tcompile_multilib: "32",/' vendor/xiaomi/blossom/Android.bp
 
@@ -609,7 +558,7 @@ run_axion() {
 # ------------------------------------------------------------------------------
 run_mist() {
     common_prep
-    rm -rf .repo/local_manifests 
+    rm -rf .repo/local_manifests
     repo init -u https://github.com/Project-Mist-OS/manifest.git -b 17.0 --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
     sync_rom_sources
@@ -618,7 +567,6 @@ run_mist() {
     . build/envsetup.sh
 
 common_env_exports
-
 
 cat >> device/xiaomi/blossom/system.prop << 'EOF'
 
@@ -632,9 +580,6 @@ ro.mist.platform=A20 Pro (2nm)
 ro.mist.screen=6.9' Super Retina XDR OLED
 ro.mist.device.name=iPhone 18 Pro Max Fully Paid
 EOF
-
-
-
 
     mistify blossom user
     m installclean
@@ -652,16 +597,13 @@ run_penguinos() {
     repo init -u https://github.com/Project-PenguinOS/manifest.git -b celerity  --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
     sync_rom_sources
-    
-        
-        
+
         apply_soong_patches || return 1
         . build/envsetup.sh
 
     common_env_exports
 
     ./rom-build.sh blossom
-
 
     run_upload_penguinos
 }
@@ -683,7 +625,6 @@ Includes MIUI Camera,Lunari Dolby
 Stock Kernel
 Builder dont check its own build due to 2Gb device "
 }
-
 
 # ------------------------------------------------------------------------------
 # Variant: RisingOS Revived
@@ -935,7 +876,7 @@ TEMPLATE
 
     DOWNLOADS_SECTION+="
 🔹 🎯 GApps Package <a href=\"https://t.me/xc112lgblossomupdate1/897/\">Bitgapps</a>"
-    
+
     DOWNLOADS_SECTION+="
 
 
@@ -1191,7 +1132,6 @@ else
     esac
     echo "✓ Finished blossom build: $TARGET"
 fi
-
 
 cd -
 #rm -rf .env device/xiaomi

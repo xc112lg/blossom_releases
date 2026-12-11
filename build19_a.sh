@@ -123,6 +123,32 @@ common_prep() {
     # sudo apt install patchelf -y >/dev/null 2>&1
 }
 
+apply_soong_patches() (
+    set -o pipefail
+    local soong=build/soong
+    local r8_commit
+    git -C "$soong" fetch https://github.com/PixelOS-AOSP/android_build_soong refs/changes/93/10693/2 || return 1
+    r8_commit=$(git -C "$soong" rev-parse FETCH_HEAD) || return 1
+    if git -C "$soong" merge-base --is-ancestor "$r8_commit" HEAD ||
+        git -C "$soong" show --format= "$r8_commit" |
+            git -C "$soong" apply --reverse --check >/dev/null 2>&1; then
+        echo "Soong R8 patch already applied, skipping."
+    else
+        git -C "$soong" cherry-pick "$r8_commit" || return 1
+    fi
+
+    if grep -Fq 'debug.SetMemoryLimit(55 * 1024 * 1024 * 1024)' "$soong/cmd/soong_build/main.go"; then
+        echo "Soong memory limit patch already applied, skipping."
+    else
+        local memory_patch
+        memory_patch=$(mktemp) || return 1
+        trap 'rm -f -- "$memory_patch"' EXIT
+        curl -fsSL https://github.com/xc112lg/build_soong/commit/79778bd182d3d06aadf8be9e6d8b3abae15bdb77.patch -o "$memory_patch" || return 1
+        git -C "$soong" apply --check "$memory_patch" &&
+            git -C "$soong" am "$memory_patch"
+    fi
+)
+
 common_env_exports() {
     export TARGET_USES_PICO_GAPPS=true
     export TARGET_INCLUDE_VIA=true
@@ -230,10 +256,8 @@ run_evolution() {
     repo init -u https://github.com/Evolution-X/manifest -b cnb --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
     curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
-    cd build/soong
-    git fetch https://github.com/PixelOS-AOSP/android_build_soong refs/changes/93/10693/2 && git cherry-pick FETCH_HEAD
-    cd -
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
+    apply_soong_patches || return 1
     . build/envsetup.sh
 
 common_env_exports
@@ -263,12 +287,6 @@ git -C vendor/extras diff -- evolution.mk
 
 
 
-if grep -q 'debug.SetMemoryLimit(55 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
-    echo "Soong memory limit patch already applied, skipping."
-else
-    curl -Ls https://github.com/xc112lg/build_soong/commit/79778bd182d3d06aadf8be9e6d8b3abae15bdb77.patch | \
-        git -C build/soong am
-fi
 
 
     lunch lineage_blossom-cp2a-user
@@ -291,6 +309,7 @@ run_derpfest() {
     sed -i '/^LOCAL_PATH := vendor\/overlay\/fonts$/,/^    FontGoogleSansFlexRegularOverlay$/d' vendor/overlay/overlays.mk
     sed -i '\|include vendor/fontage/config.mk|d' vendor/lineage/config/derpfest.mk
     sed -i '/Chrome\/Chrome\.apk\.gz/d;/TrichromeLibrary\/TrichromeLibrary\.apk\.gz/d' vendor/gms/common/common-vendor.mk
+    apply_soong_patches || return 1
     . build/envsetup.sh
 
     export TARGET_INCLUDE_BCR=false
@@ -319,22 +338,14 @@ run_crdroid() {
 
     
     #repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --prune --optimized-fetch
-    cd build/soong
-    git fetch https://github.com/PixelOS-AOSP/android_build_soong refs/changes/93/10693/2 && git cherry-pick FETCH_HEAD
-    cd -
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
+    apply_soong_patches || return 1
     . build/envsetup.sh
 
 common_env_exports
 grep -q '^[[:space:]]*# props\.append("ro\.adb\.secure=1")' build/soong/scripts/gen_build_prop.py ||
 sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("ro.adb.secure=1")/' build/soong/scripts/gen_build_prop.py
 
-if grep -q 'debug.SetMemoryLimit(55 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
-    echo "Soong memory limit patch already applied, skipping."
-else
-    curl -Ls https://github.com/xc112lg/build_soong/commit/79778bd182d3d06aadf8be9e6d8b3abae15bdb77.patch | \
-        git -C build/soong am
-fi
 
 #cat >> device/xiaomi/blossom/device.mk << 'EOF'
 
@@ -369,6 +380,7 @@ run_alphadroid() {
     sed -i '/^    hardware\/google\/interfaces \\$/a\    hardware/pixelworks/interfaces \\' device/xiaomi/blossom/device.mk
     #sed -i "\$a ro.alpha.maintainer=xc112lg | How's Your Day" device/xiaomi/blossom/system.prop
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
+    apply_soong_patches || return 1
     . build/envsetup.sh
 
     common_env_exports
@@ -428,12 +440,6 @@ echo 'SKIP_VINTF_COMPAT_CHECK := true' >> device/xiaomi/blossom/BoardConfig.mk
 
 
 
-if grep -q 'debug.SetMemoryLimit(55 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
-    echo "Soong memory limit patch already applied, skipping."
-else
-    curl -Ls https://github.com/xc112lg/build_soong/commit/79778bd182d3d06aadf8be9e6d8b3abae15bdb77.patch | \
-        git -C build/soong am
-fi
 
 
 
@@ -455,6 +461,7 @@ fi
     sed -i '$a INFINITY_MAINTAINER := "xc112lg"' device/xiaomi/blossom/BoardConfig.mk
     sed -i '$a -include vendor/evolution-priv/keys/keys.mk' device/xiaomi/blossom/infinity_blossom.mk
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
+    apply_soong_patches || return 1
     . build/envsetup.sh
 
     common_env_exports
@@ -478,10 +485,8 @@ run_lineage() {
     repo init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
     repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --prune --optimized-fetch
-    cd build/soong
-    git fetch https://github.com/PixelOS-AOSP/android_build_soong refs/changes/93/10693/2 && git cherry-pick FETCH_HEAD
-    cd -
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
+    apply_soong_patches || return 1
     . build/envsetup.sh
 
 common_env_exports
@@ -529,12 +534,6 @@ sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("
 
 
 
-if grep -q 'debug.SetMemoryLimit(55 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
-    echo "Soong memory limit patch already applied, skipping."
-else
-    curl -Ls https://github.com/xc112lg/build_soong/commit/79778bd182d3d06aadf8be9e6d8b3abae15bdb77.patch | \
-        git -C build/soong am
-fi
 
 
 
@@ -561,6 +560,7 @@ run_lunaris() {
     curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
 
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
+    apply_soong_patches || return 1
     . build/envsetup.sh
 
     export ro.lunaris.maintainer=xc112lg
@@ -585,6 +585,7 @@ run_axion() {
     curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
 
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
+    apply_soong_patches || return 1
     . build/envsetup.sh
     sed -i '/^cc_prebuilt_library_shared {$/{N;/name: "libutils-v30",/{:a;N;/\n}$/!ba;d}}' hardware/lineage/compat/Android.bp
     sed -i '$a AXION_MAINTAINER := xc112lg' device/xiaomi/blossom/lineage_blossom.mk
@@ -607,22 +608,14 @@ run_mist() {
     repo init -u https://github.com/Project-Mist-OS/manifest.git -b 17.0 --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
     curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
-    cd build/soong
-    git fetch https://github.com/PixelOS-AOSP/android_build_soong refs/changes/93/10693/2 && git cherry-pick FETCH_HEAD
-    cd -
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
+    apply_soong_patches || return 1
     . build/envsetup.sh
 
 common_env_exports
 grep -q '^[[:space:]]*# props\.append("ro\.adb\.secure=1")' build/soong/scripts/gen_build_prop.py ||
 sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("ro.adb.secure=1")/' build/soong/scripts/gen_build_prop.py
 
-if grep -q 'debug.SetMemoryLimit(55 \* 1024 \* 1024 \* 1024)' build/soong/cmd/soong_build/main.go; then
-    echo "Soong memory limit patch already applied, skipping."
-else
-    curl -Ls https://github.com/xc112lg/build_soong/commit/79778bd182d3d06aadf8be9e6d8b3abae15bdb77.patch | \
-        git -C build/soong am
-fi
 
 cat >> device/xiaomi/blossom/system.prop << 'EOF'
 
@@ -659,6 +652,7 @@ run_penguinos() {
     
         
         
+        apply_soong_patches || return 1
         . build/envsetup.sh
 
     common_env_exports
@@ -696,6 +690,7 @@ run_risingos() {
     repo init -u https://github.com/RisingOS-Revived/android.git -b seventeen --git-lfs --depth=1 || return 1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests || return 1
     repo sync -c --no-clone-bundle --optimized-fetch --prune --force-sync -j"$(nproc --all)" || return 1
+    apply_soong_patches || return 1
     . build/envsetup.sh
 
     export WITH_GMS=false
@@ -1178,17 +1173,17 @@ if [ "$MODE" = "upload" ]; then
 else
     echo "▶ Starting blossom build: $TARGET"
     case "$TARGET" in
-        evolution) run_evolution ;;
-        lineage)   run_lineage ;;
-        lunaris)   run_lunaris ;;
-        axion)     run_axion ;;
-        crdroid)   run_crdroid ;;
-        derpfest)  run_derpfest ;;
-        alphadroid) run_alphadroid ;;
-        mist)      run_mist ;;
-        infinity)  run_infinity ;;
-        penguinos) run_penguinos ;;
-        risingos)  run_risingos ;;
+        evolution) run_evolution || exit $? ;;
+        lineage)   run_lineage || exit $? ;;
+        lunaris)   run_lunaris || exit $? ;;
+        axion)     run_axion || exit $? ;;
+        crdroid)   run_crdroid || exit $? ;;
+        derpfest)  run_derpfest || exit $? ;;
+        alphadroid) run_alphadroid || exit $? ;;
+        mist)      run_mist || exit $? ;;
+        infinity)  run_infinity || exit $? ;;
+        penguinos) run_penguinos || exit $? ;;
+        risingos)  run_risingos || exit $? ;;
     esac
     echo "✓ Finished blossom build: $TARGET"
 fi

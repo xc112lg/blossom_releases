@@ -611,9 +611,9 @@ run_penguinos() {
 run_upload_penguinos() {
     stage_artifacts
     release_and_notify \
-        "PenguinOS-16.2-$(date '+%Y%m%d')" \
+        "PenguinOS-17-$(date '+%Y%m%d')" \
         "https://github.com/Project-PenguinOS.png" \
-        "PenguinOS 16.2" \
+        "PenguinOS 17" \
         "PenguinOS" \
         "NFC not working" \
         "NFC wont spawn on non NFC variant
@@ -642,18 +642,6 @@ run_risingos() {
     riseup blossom user || return 1
     rise b || return 1
     run_upload_risingos
-}
-
-run_upload_risingos() {
-    stage_artifacts
-    release_and_notify \
-        "RisingOS-Revived-$(date '+%Y%m%d')" \
-        "https://github.com/RisingOS-Revived.png" \
-        "RisingOS Revived" \
-        "RisingOSRevived" \
-        "See device-specific reports" \
-        "See changelog" \
-        "Unofficial Blossom build"
 }
 
 # ------------------------------------------------------------------------------
@@ -729,7 +717,7 @@ zyexro and @dre698 for kernel
 Yui Onanii, fukiame, @snnbyyds, @Sushrut1101, xiaomi-blossom-dev contributors for base tree
 kudos to crave.io 
 @Anna_Choudhary for the build server
-@okaarunh & @Yohanyuan @plmzaq2112 for their help
+@okaarunh & @Yohanyuan @a12bbb1 for their help
 Crdroid Blossom team
 
 <b>🌐 Stay Updated:</b>
@@ -1092,6 +1080,19 @@ run_upload_axion() {
         "Debloated
 Nadeko Kernel
 Builder dont check its own build"
+}
+
+run_upload_risingos() {
+    stage_artifacts
+    release_and_notify \
+        "RisingOS-Revived-17-$(date '+%Y%m%d')" \
+        "https://github.com/RisingOS-Revived.png" \
+        "RisingOS Revived 17" \
+        "RisingOSRevived" \
+        "Device-specific issues are unverified" \
+        "See changelog" \
+        "Unofficial Blossom user build
+Vanilla, without bundled GApps"
 }
 
 # ------------------------------------------------------------------------------

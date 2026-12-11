@@ -46,8 +46,8 @@ TARGET="${1:-}"
 MODE="${2:-build}"
 
 usage() {
-    echo "Usage: $0 <lunaris|lineage|evolution|axion|crdroid|derpfest|alphadroid|mist|infinity|penguinos> [build|upload]"
-    echo "   or: curl -sf <url> | bash -s <lunaris|lineage|evolution|axion|crdroid|derpfest|alphadroid|mist|infinity|penguinos> [build|upload]"
+    echo "Usage: $0 <lunaris|lineage|evolution|axion|crdroid|derpfest|alphadroid|mist|infinity|penguinos|risingos> [build|upload]"
+    echo "   or: curl -sf <url> | bash -s <lunaris|lineage|evolution|axion|crdroid|derpfest|alphadroid|mist|infinity|penguinos|risingos> [build|upload]"
     echo ""
     echo "  build   (default) run the full pipeline: build + stage + release + notify"
     echo "  upload  skip the build, only stage + release + notify using whatever is"
@@ -58,7 +58,7 @@ usage() {
 [ -z "$TARGET" ] && usage
 
 case "$TARGET" in
-    lunaris|lineage|evolution|axion|crdroid|derpfest|alphadroid|mist|infinity|penguinos) ;;
+    lunaris|lineage|evolution|axion|crdroid|derpfest|alphadroid|mist|infinity|penguinos|risingos) ;;
     *)
         echo "✗ Unknown target: '$TARGET'"
         usage
@@ -689,6 +689,34 @@ Builder dont check its own build due to 2Gb device "
 
 
 # ------------------------------------------------------------------------------
+# Variant: RisingOS Revived
+# ------------------------------------------------------------------------------
+run_risingos() {
+    common_prep || return 1
+    repo init -u https://github.com/RisingOS-Revived/android.git -b seventeen --git-lfs --depth=1 || return 1
+    git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests || return 1
+    repo sync -c --no-clone-bundle --optimized-fetch --prune --force-sync -j"$(nproc --all)" || return 1
+    . build/envsetup.sh
+
+    export WITH_GMS=false
+    riseup blossom user || return 1
+    rise b || return 1
+    run_upload_risingos
+}
+
+run_upload_risingos() {
+    stage_artifacts
+    release_and_notify \
+        "RisingOS-Revived-$(date '+%Y%m%d')" \
+        "https://github.com/RisingOS-Revived.png" \
+        "RisingOS Revived" \
+        "RisingOSRevived" \
+        "See device-specific reports" \
+        "See changelog" \
+        "Unofficial Blossom build"
+}
+
+# ------------------------------------------------------------------------------
 # Stage 1 (equivalent of upevo.sh): clone the target repo and copy build output
 # into it. Sets STAGE_DIR to the directory to cd into for stage 2.
 # ------------------------------------------------------------------------------
@@ -1144,6 +1172,7 @@ if [ "$MODE" = "upload" ]; then
         mist)      run_upload_mist ;;
         infinity)  run_upload_infinity ;;
         penguinos) run_upload_penguinos ;;
+        risingos)  run_upload_risingos ;;
     esac
     echo "✓ Finished blossom upload-only: $TARGET"
 else
@@ -1159,6 +1188,7 @@ else
         mist)      run_mist ;;
         infinity)  run_infinity ;;
         penguinos) run_penguinos ;;
+        risingos)  run_risingos ;;
     esac
     echo "✓ Finished blossom build: $TARGET"
 fi

@@ -123,6 +123,11 @@ common_prep() {
     # sudo apt install patchelf -y >/dev/null 2>&1
 }
 
+sync_rom_sources() (
+    set -o pipefail
+    curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash || echo "⚠ repo sync had errors, continuing anyway..." >&2
+)
+
 apply_soong_patches() (
     set -o pipefail
     local soong=build/soong
@@ -150,6 +155,15 @@ apply_soong_patches() (
 )
 
 common_env_exports() {
+    local build_prop=build/soong/scripts/gen_build_prop.py
+    if [ -f "$build_prop" ]; then
+        grep -q '^[[:space:]]*# props\.append("ro\.adb\.secure=1")' "$build_prop" ||
+            sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("ro.adb.secure=1")/' "$build_prop" || return 1
+    fi
+    if [ "${1:-}" = "adb-only" ]; then
+        return 0
+    fi
+
     export TARGET_USES_PICO_GAPPS=true
     export TARGET_INCLUDE_VIA=true
     export TARGET_INCLUDE_REVAMPED=true
@@ -255,14 +269,12 @@ run_evolution() {
     rm -rf .repo/local_manifests packages/apps/Evolver vendor/extras
     repo init -u https://github.com/Evolution-X/manifest -b cnb --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
-    curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
+    sync_rom_sources
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     apply_soong_patches || return 1
     . build/envsetup.sh
 
 common_env_exports
-grep -q '^[[:space:]]*# props\.append("ro\.adb\.secure=1")' build/soong/scripts/gen_build_prop.py ||
-sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("ro.adb.secure=1")/' build/soong/scripts/gen_build_prop.py
     cat build/soong/scripts/gen_build_prop.py
 
 perl -i.bak -pe '
@@ -304,7 +316,7 @@ run_derpfest() {
     rm -rf .repo/local_manifests vendor/lineage
     repo init -u https://github.com/DerpFest-AOSP/android_manifest.git -b 16.2 --git-lfs --depth 1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
-    curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
+    sync_rom_sources
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     sed -i '/^LOCAL_PATH := vendor\/overlay\/fonts$/,/^    FontGoogleSansFlexRegularOverlay$/d' vendor/overlay/overlays.mk
     sed -i '\|include vendor/fontage/config.mk|d' vendor/lineage/config/derpfest.mk
@@ -334,17 +346,14 @@ run_crdroid() {
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
 
 
-      curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash || echo "⚠ repo sync had errors, continuing anyway..." >&2
+    sync_rom_sources
 
     
-    #repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --prune --optimized-fetch
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     apply_soong_patches || return 1
     . build/envsetup.sh
 
 common_env_exports
-grep -q '^[[:space:]]*# props\.append("ro\.adb\.secure=1")' build/soong/scripts/gen_build_prop.py ||
-sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("ro.adb.secure=1")/' build/soong/scripts/gen_build_prop.py
 
 
 #cat >> device/xiaomi/blossom/device.mk << 'EOF'
@@ -370,7 +379,7 @@ run_alphadroid() {
     rm -rf .repo/local_manifests
     repo init -u https://github.com/alphadroid-project/manifest -b alpha-16.2 --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
-    curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
+    sync_rom_sources
     sed -i 's/lineage_blossom/alpha_blossom/g' device/xiaomi/blossom/AndroidProducts.mk
     sed -i 's/^PRODUCT_NAME := lineage_blossom$/PRODUCT_NAME := alpha_blossom/' device/xiaomi/blossom/lineage_blossom.mk
     sed -i 's|vendor/lineage/|vendor/alpha/|g' device/xiaomi/blossom/lineage_blossom.mk
@@ -400,11 +409,9 @@ run_infinity() {
     rm -rf .repo/local_manifests prebuilts/misc/protobuf_vendorcompat
     repo init --no-repo-verify -u https://github.com/ProjectInfinity-X/manifest -b 17 -g default,-mips,-darwin,-notdefault --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
-    curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
+    sync_rom_sources
 
 export WITH_ADB_INSECURE=true 
-grep -q '^[[:space:]]*# props\.append("ro\.adb\.secure=1")' build/soong/scripts/gen_build_prop.py ||
-sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("ro.adb.secure=1")/' build/soong/scripts/gen_build_prop.py
     cat build/soong/scripts/gen_build_prop.py
    
     # sed -i '\|vendor/extras/prebuilt/product/fonts,\$(TARGET_COPY_OUT_PRODUCT)/fonts|d' vendor/extras/evolution.mk
@@ -484,7 +491,7 @@ run_lineage() {
     rm -rf .repo/local_manifests 
     repo init -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
-    repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --prune --optimized-fetch
+    sync_rom_sources
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     apply_soong_patches || return 1
     . build/envsetup.sh
@@ -520,8 +527,6 @@ EOF
 
 
 
-grep -q '^[[:space:]]*# props\.append("ro\.adb\.secure=1")' build/soong/scripts/gen_build_prop.py ||
-sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("ro.adb.secure=1")/' build/soong/scripts/gen_build_prop.py
     # sed -i '\|vendor/extras/prebuilt/product/fonts,\$(TARGET_COPY_OUT_PRODUCT)/fonts|d' vendor/extras/evolution.mk
     # sed -i '/<string-array name="emoji_style_entries">/,/<\/string-array>/{/emoji_style_stock/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/<string-array name="emoji_style_values">/,/<\/string-array>/{/<item>android<\/item>/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
@@ -557,7 +562,7 @@ run_lunaris() {
     rm -rf .repo/local_manifests packages/apps/Evolver vendor/extras
     repo init -u https://github.com/Lunaris-AOSP/android -b 16.2 --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
-    curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
+    sync_rom_sources
 
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     apply_soong_patches || return 1
@@ -582,7 +587,7 @@ run_axion() {
     rm -rf .repo/local_manifests
     repo init -u https://github.com/AxionAOSP/android.git -b lineage-23.2 --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
-    curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
+    sync_rom_sources
 
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     apply_soong_patches || return 1
@@ -607,14 +612,12 @@ run_mist() {
     rm -rf .repo/local_manifests 
     repo init -u https://github.com/Project-Mist-OS/manifest.git -b 17.0 --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
-    curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash
+    sync_rom_sources
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     apply_soong_patches || return 1
     . build/envsetup.sh
 
 common_env_exports
-grep -q '^[[:space:]]*# props\.append("ro\.adb\.secure=1")' build/soong/scripts/gen_build_prop.py ||
-sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("ro.adb.secure=1")/' build/soong/scripts/gen_build_prop.py
 
 
 cat >> device/xiaomi/blossom/system.prop << 'EOF'
@@ -648,7 +651,7 @@ run_penguinos() {
     rm -rf .repo/local_manifests
     repo init -u https://github.com/Project-PenguinOS/manifest.git -b celerity  --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
-    curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash || echo "⚠ repo sync had errors, continuing anyway..." >&2
+    sync_rom_sources
     
         
         
@@ -689,9 +692,10 @@ run_risingos() {
     common_prep || return 1
     repo init -u https://github.com/RisingOS-Revived/android.git -b seventeen --git-lfs --depth=1 || return 1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests || return 1
-    repo sync -c --no-clone-bundle --optimized-fetch --prune --force-sync -j"$(nproc --all)" || return 1
+    sync_rom_sources
     apply_soong_patches || return 1
     . build/envsetup.sh
+    common_env_exports adb-only || return 1
 
     export WITH_GMS=false
     riseup blossom user || return 1

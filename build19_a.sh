@@ -1089,10 +1089,11 @@ run_upload_risingos() {
         "https://github.com/RisingOS-Revived.png" \
         "RisingOS Revived 17" \
         "RisingOSRevived" \
-        "Device-specific issues are unverified" \
-        "See changelog" \
-        "Unofficial Blossom user build
-Vanilla, without bundled GApps"
+        "NFC not working" \
+        "Drop NFC completly" \
+        "Debloated
+Nadeko Kernel
+Builder dont check its own build"
 }
 
 # ------------------------------------------------------------------------------

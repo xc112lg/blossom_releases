@@ -691,13 +691,29 @@ Builder dont check its own build due to 2Gb device "
 # ------------------------------------------------------------------------------
 # Variant: RisingOS Revived
 # ------------------------------------------------------------------------------
+apply_risingos_soong_patch() (
+    local patch
+    patch=$(mktemp) || return 1
+    trap 'rm -f -- "$patch"' EXIT
+    curl -fsSL "$1" -o "$patch" || return 1
+
+    if git -C build/soong apply --reverse --check "$patch" >/dev/null 2>&1; then
+        return 0
+    fi
+    git -C build/soong apply --check "$patch" &&
+        git -C build/soong am "$patch"
+)
+
 run_risingos() {
     common_prep || return 1
     repo init -u https://github.com/RisingOS-Revived/android.git -b seventeen --git-lfs --depth=1 || return 1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests || return 1
     repo sync -c --no-clone-bundle --optimized-fetch --prune --force-sync -j"$(nproc --all)" || return 1
+    apply_risingos_soong_patch https://github.com/PixelOS-AOSP/android_build_soong/commit/173bd39389e5d1d91b27db80000f3479dbaf7add.patch || return 1
+    apply_risingos_soong_patch https://github.com/xc112lg/build_soong/commit/79778bd182d3d06aadf8be9e6d8b3abae15bdb77.patch || return 1
     . build/envsetup.sh
 
+    common_env_exports || return 1
     export WITH_GMS=false
     riseup blossom user || return 1
     rise b || return 1
@@ -1188,7 +1204,7 @@ else
         mist)      run_mist ;;
         infinity)  run_infinity ;;
         penguinos) run_penguinos ;;
-        risingos)  run_risingos ;;
+        risingos)  run_risingos || exit $? ;;
     esac
     echo "✓ Finished blossom build: $TARGET"
 fi

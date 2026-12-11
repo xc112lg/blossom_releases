@@ -710,7 +710,7 @@ stage_artifacts() {
     cd "$repo"
 
     # lineage's upevo.sh drops the stock recovery/OTA package before uploading
-    if [ "$TARGET" = "lineage" ] || [ "$TARGET" = "axion" ]; then
+    if [ "$TARGET" = "lineage" ] || [ "$TARGET" = "axion" ] || [ "$TARGET" = "penguinos" ]; then
         rm -f *-ota.zip
     fi
 }
@@ -904,9 +904,10 @@ TEMPLATE
 
         DOWNLOADS_SECTION+="
 🔹 ${label} - ${download_links} (${size})"
-        DOWNLOADS_SECTION+="
-🔹 🎯 GApps Package <a href=\"https://t.me/xc112lgblossomupdate1/897/\">Bitgapps</a>"
     done
+
+    DOWNLOADS_SECTION+="
+🔹 🎯 GApps Package <a href=\"https://t.me/xc112lgblossomupdate1/897/\">Bitgapps</a>"
     
     DOWNLOADS_SECTION+="
 

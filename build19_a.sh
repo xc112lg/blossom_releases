@@ -235,6 +235,7 @@ common_env_exports() {
     export ALPHA_MAINTAINER="xc112lg | How's Your Day"
     export MISTOS_MAINTAINER="xc112lg"
     export INFINITY_MAINTAINER=xc112lg
+    export RISING_MAINTAINER="xc112lg"
     export WITH_SU=true
     export TARGET_USES_MINI_GAPPS=false
     export TARGET_SUPPORTS_QUICK_TAP=true
@@ -698,6 +699,12 @@ run_risingos() {
     common_env_exports || return 1
 
     export WITH_GMS=false
+    if ! grep -Fxq 'RisingMaintainer="Niv"' device/xiaomi/blossom/system.prop; then
+        cat >> device/xiaomi/blossom/system.prop << 'EOF' || return 1
+
+RisingMaintainer="Niv"
+EOF
+    fi
     riseup blossom user || return 1
     rise b || return 1
     run_upload_risingos

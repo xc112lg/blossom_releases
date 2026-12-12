@@ -699,10 +699,12 @@ run_risingos() {
     common_env_exports || return 1
 
     export WITH_GMS=false
-    if ! grep -Fxq 'RisingMaintainer="Niv"' device/xiaomi/blossom/system.prop; then
+    if grep -q '^RisingMaintainer=' device/xiaomi/blossom/system.prop; then
+        sed -i 's/^RisingMaintainer=.*/RisingMaintainer="xc112lg"/' device/xiaomi/blossom/system.prop || return 1
+    else
         cat >> device/xiaomi/blossom/system.prop << 'EOF' || return 1
 
-RisingMaintainer="Niv"
+RisingMaintainer="xc112lg"
 EOF
     fi
     # The OTA banner needs the resolved device name from the target properties.

@@ -28,9 +28,70 @@
 # Override the release repo without editing the script:
 #   RELEASE_REPO=some_other_repo ./build.sh lunaris
 # ==============================================================================
-#set -euo pipefail
+# Never trace commands that load credentials or construct authentication requests.
+set +x
 shopt -s nullglob
 exec 2>/dev/null
+
+redact_build_output() {
+    python3 -u /dev/fd/3 3<<'PY'
+import base64
+import os
+from pathlib import Path
+import re
+import shlex
+import sys
+
+secret_name = re.compile(
+    r"(?:TOKEN|SECRET|PASSWORD|CREDENTIALS?|API_KEY|ACCESS_KEY)$|^RBE_remote_headers$",
+    re.IGNORECASE,
+)
+secrets = set()
+
+
+def remember(name, value):
+    if len(value) < 4 or not secret_name.search(name):
+        return
+    secrets.add(value)
+    if name in ("GH_TOKEN", "GITHUB_TOKEN"):
+        secrets.add(base64.b64encode(f"x-access-token:{value}".encode()).decode())
+
+
+for name, value in os.environ.items():
+    remember(name, value)
+
+env_file = next((path for path in (Path(".env"), Path("../.env")) if path.is_file()), None)
+if env_file:
+    for line in env_file.read_text().splitlines():
+        entry = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)", line)
+        if not entry:
+            continue
+        try:
+            fields = shlex.split(entry[2], comments=True)
+        except ValueError:
+            continue
+        remember(entry[1], " ".join(fields))
+
+assignments = re.compile(
+    r"""(?i)\b((?:[A-Za-z0-9_]*(?:TOKEN|SECRET|PASSWORD|CREDENTIALS?|API_KEY|ACCESS_KEY)|"""
+    r"""RBE_remote_headers|x-buildbuddy-api-key)=)(?:"[^"]*"|'[^']*'|[^\s"']+)"""
+)
+token_formats = re.compile(
+    r"\b(?:gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+|"
+    r"[0-9]{7,12}:[A-Za-z0-9_-]{25,})\b"
+)
+auth_headers = re.compile(r"(?i)(Authorization:\s*(?:Basic|Bearer)\s+)[A-Za-z0-9+/=_-]+")
+secrets = sorted(secrets, key=len, reverse=True)
+
+for line in sys.stdin:
+    line = assignments.sub(r"\1[redacted]", line)
+    line = token_formats.sub("[redacted]", line)
+    line = auth_headers.sub(r"\1[redacted]", line)
+    for secret in secrets:
+        line = line.replace(secret, "[redacted]")
+    sys.stdout.write(line)
+PY
+}
 
 on_interrupt() {
     trap '' INT TERM
@@ -100,6 +161,9 @@ load_env() {
         echo "missing .env" >&2
         exit 1
     fi
+    # Notification credentials are interpolated by this shell, so build tools
+    # do not need them in their environment.
+    export -n TELEGRAM_BOT_TOKEN TELEGRAPH_TOKEN
     # Runs in both build and upload modes — ensures auth is set before any
     # git clone / git push, even when common_prep() is skipped (upload mode).
     setup_git_auth
@@ -166,7 +230,6 @@ common_env_exports() {
     export TARGET_INCLUDE_VIA=true
     export TARGET_INCLUDE_REVAMPED=true
     export SELINUX_IGNORE_NEVERALLOWS=true
-    export RBE_remote_headers="x-buildbuddy-api-key=011SbTPNvXvcj5eqEwge"
     export WITH_GMS=false
     export WITH_GAPPS=false
     export TARGET_INCLUDE_BCR=false
@@ -1099,6 +1162,11 @@ Builder dont check its own build"
 # ------------------------------------------------------------------------------
 # Dispatch
 # ------------------------------------------------------------------------------
+if ! command -v python3 >/dev/null; then
+    echo "Python 3 is required to redact build output."
+    exit 1
+fi
+exec > >(redact_build_output)
 load_env
 
 if [ "$MODE" = "upload" ]; then

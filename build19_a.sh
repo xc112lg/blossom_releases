@@ -705,6 +705,9 @@ run_risingos() {
 RisingMaintainer="Niv"
 EOF
     fi
+    # The OTA banner needs the resolved device name from the target properties.
+    sed -i 's/device = target_info.GetBuildProp("ro\.build\.product")/device = target_info.GetBuildProp("ro.product.device")/' \
+        build/make/tools/releasetools/non_ab_ota.py || return 1
     riseup blossom user || return 1
     rise b || return 1
     run_upload_risingos

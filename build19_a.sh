@@ -689,6 +689,63 @@ Builder dont check its own build due to 2Gb device "
 # ------------------------------------------------------------------------------
 # Variant: RisingOS Revived
 # ------------------------------------------------------------------------------
+configure_rising_default_fonts() {
+    python3 - <<'PY'
+from pathlib import Path
+import re
+import xml.etree.ElementTree as ET
+
+addons = Path("vendor/addons")
+config = addons / "config.mk"
+font_config = addons / "prebuilt/product/etc/fonts_customization.xml"
+font_dir = addons / "prebuilt/product/fonts"
+themes = Path("packages/apps/Personalizations/res/xml/rising_settings_themes.xml")
+
+tree = ET.parse(font_config)
+root = tree.getroot()
+for entry in list(root):
+    if not entry.get("name", "").startswith(("google-sans", "variable-")):
+        root.remove(entry)
+fonts = sorted({font.text.strip() for font in root.iter("font")
+                if font.text and (font_dir / font.text.strip()).is_file()})
+if not {"GoogleSans-Regular.ttf", "GoogleSans-Italic.ttf"}.issubset(fonts):
+    raise SystemExit("Cannot identify the default RisingOS fonts.")
+
+makefile = config.read_text()
+makefile, sections = re.subn(
+    r"(?ms)^# Fonts\n.*?(?=^# Icon Packs\n)",
+    "# Fonts\nPRODUCT_PACKAGES += fonts_customization.xml\n\n",
+    makefile,
+)
+copy_all = "$(call find-copy-subdir-files,*,vendor/addons/prebuilt/product/fonts,$(TARGET_COPY_OUT_PRODUCT)/fonts)"
+if sections != 1:
+    raise SystemExit("Cannot identify the RisingOS font overlay list.")
+if makefile.count(copy_all) == 1:
+    copies = " ".join(
+        f"vendor/addons/prebuilt/product/fonts/{font}:$(TARGET_COPY_OUT_PRODUCT)/fonts/{font}"
+        for font in fonts
+    )
+    makefile = makefile.replace(copy_all, copies)
+elif not all(f"$(TARGET_COPY_OUT_PRODUCT)/fonts/{font}" in makefile for font in fonts):
+    raise SystemExit("Cannot identify the RisingOS font copy rule.")
+
+layout = themes.read_text()
+layout, removed = re.subn(
+    r'(?ms)^([ \t]*)<[^\s<>]+\s+android:key="persist\.sys\.ax_emoji_style"[^<>]*/>\n?',
+    "",
+    layout,
+)
+if "persist.sys.ax_emoji_style" in layout or removed > 1:
+    raise SystemExit("Cannot remove the RisingOS emoji picker safely.")
+ET.fromstring(layout)
+
+config.write_text(makefile)
+tree.write(font_config, encoding="utf-8", xml_declaration=True)
+themes.write_text(layout)
+print("RisingOS default fonts only: extra font overlays and the emoji picker are excluded.")
+PY
+}
+
 run_risingos() {
     common_prep || return 1
     repo init -u https://github.com/RisingOS-Revived/android.git -b seventeen --git-lfs --depth=1 || return 1
@@ -699,6 +756,9 @@ run_risingos() {
     common_env_exports || return 1
 
     export WITH_GMS=false
+    if [ "${RISING_DEFAULT_FONTS_ONLY:-}" = true ]; then
+        configure_rising_default_fonts || return 1
+    fi
     if grep -q '^RisingMaintainer=' device/xiaomi/blossom/system.prop; then
         sed -i 's/^RisingMaintainer=.*/RisingMaintainer="xc112lg"/' device/xiaomi/blossom/system.prop || return 1
     else

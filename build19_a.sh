@@ -222,10 +222,6 @@ common_env_exports() {
         grep -q '^[[:space:]]*# props\.append("ro\.adb\.secure=1")' "$build_prop" ||
             sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("ro.adb.secure=1")/' "$build_prop" || return 1
     fi
-    if [ "${1:-}" = "adb-only" ]; then
-        return 0
-    fi
-
     export TARGET_USES_PICO_GAPPS=true
     export TARGET_INCLUDE_VIA=true
     export TARGET_INCLUDE_REVAMPED=true
@@ -699,7 +695,7 @@ run_risingos() {
     sync_rom_sources
     apply_soong_patches || return 1
     . build/envsetup.sh
-    common_env_exports adb-only || return 1
+    common_env_exports || return 1
 
     export WITH_GMS=false
     riseup blossom user || return 1

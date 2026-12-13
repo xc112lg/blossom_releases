@@ -672,7 +672,7 @@ run_upload_penguinos() {
     stage_artifacts
     release_and_notify \
         "PenguinOS-17-$(date '+%Y%m%d')" \
-        "https://github.com/Project-PenguinOS.png" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/PenguinOS-banner.png" \
         "PenguinOS 17" \
         "PenguinOS" \
         "NFC not working" \
@@ -1119,7 +1119,7 @@ run_upload_crdroid() {
     stage_artifacts
     release_and_notify \
         "crDroid-$(date '+%Y%m%d')" \
-        "https://avatars.githubusercontent.com/u/9610671?s=200&v=4" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/CrDroid-banner%20%282%29.png" \
         "crDroid" \
         "crDroid" \
         "NFC not working" \
@@ -1148,7 +1148,7 @@ run_upload_mist() {
     stage_artifacts
     release_and_notify \
         "MistOS-$(date '+%Y%m%d')" \
-        "https://github.com/Project-Mist-OS.png" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/MistOS-banner%20%282%29.png" \
         "MistOS" \
         "MistOS" \
         "NFC not working" \
@@ -1162,7 +1162,7 @@ run_upload_infinity() {
     stage_artifacts
     release_and_notify \
         "InfinityX-17-$(date '+%Y%m%d')" \
-        "https://raw.githubusercontent.com/ProjectInfinity-X/.github/main/profile/Infinity.png" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/Project-Infinity-X-banner.png" \
         "ProjectInfinity-X" \
         "InfinityX" \
         "NFC not working" \
@@ -1176,7 +1176,7 @@ run_upload_lineage() {
     stage_artifacts
     release_and_notify \
         "lineage-24.0-$(date '+%Y%m%d')" \
-        "https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/photo_2026-11-19_21-31-29.jpg" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/LineageOS-banner%20%282%29.png" \
         "Lineage-24.0" \
         "lineage-24.0" \
         "NFC not working" \
@@ -1190,7 +1190,7 @@ run_upload_lunaris() {
     stage_artifacts
     release_and_notify \
         "LunarisAOSP-$(date '+%Y%m%d')" \
-        "https://avatars.githubusercontent.com/u/193316573?s=200&v=4" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/LunarisAOSP-banner%20%283%29.png" \
         "LunarisAOSP 16.2" \
         "LunarisAOSP" \
         "NFC not working" \
@@ -1218,7 +1218,7 @@ run_upload_risingos() {
     stage_artifacts
     release_and_notify \
         "RisingOS-Revived-17-$(date '+%Y%m%d')" \
-        "https://github.com/RisingOS-Revived.png" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/RisingOS-banner%20%2811%29.png" \
         "RisingOS Revived 17" \
         "RisingOSRevived" \
         "NFC not working" \

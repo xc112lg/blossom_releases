@@ -655,7 +655,13 @@ run_penguinos() {
     common_prep
     rm -rf .repo/local_manifests
     repo init -u https://github.com/Project-PenguinOS/manifest.git -b celerity  --git-lfs --depth=1
-    git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
+    git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests || return 1
+    local manifest=.repo/local_manifests/local_manifests.xml
+    sed -i '/^[[:space:]]*<project path="device\/xiaomi\/blossom" /s/revision="[^"]*"/revision="aospa"/' "$manifest" || return 1
+    grep -Eq '^[[:space:]]*<project path="device/xiaomi/blossom" .*revision="aospa"' "$manifest" || {
+        echo "Could not select the Blossom aospa device tree" >&2
+        return 1
+    }
     sync_rom_sources
 
         apply_soong_patches || return 1
@@ -663,7 +669,7 @@ run_penguinos() {
 
     common_env_exports
 
-    ./rom-build.sh blossom
+    ./rom-build.sh blossom --build-type user --vanilla || return 1
 
     run_upload_penguinos
 }

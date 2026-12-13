@@ -796,10 +796,10 @@ stage_artifacts() {
 
     cd "$repo"
 
-    # lineage's upevo.sh drops the stock recovery/OTA package before uploading
-    if [ "$TARGET" = "lineage" ] || [ "$TARGET" = "axion" ] || [ "$TARGET" = "penguinos" ]; then
-        rm -f *-ota.zip
-    fi
+    # Keep the release ZIP and drop duplicate OTA ZIPs from upload staging.
+    case "$TARGET" in
+        lineage|axion|penguinos|risingos) rm -f -- *-ota.zip ;;
+    esac
 }
 
 # ------------------------------------------------------------------------------

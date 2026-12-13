@@ -849,7 +849,7 @@ zyexro and @dre698 for kernel
 Yui Onanii, fukiame, @snnbyyds, @Sushrut1101, xiaomi-blossom-dev contributors for base tree
 kudos to crave.io 
 @Anna_Choudhary for the build server
-@okaarunh & @Yohanyuan @a12bbb1 @aq0u0ba for their help
+@okaarunh & @Yohanyuan @a12bbb1 @aq0u0ba (banner) for their help
 Crdroid Blossom team
 
 <b>🌐 Stay Updated:</b>

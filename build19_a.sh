@@ -746,11 +746,27 @@ print("RisingOS default fonts only: extra font overlays and the emoji picker are
 PY
 }
 
+patch_rising_openssl_visibility() {
+    local file
+    for file in external/rust/crates/openssl/{Android.bp,cargo_embargo.json}; do
+        if grep -Eq '^[[:space:]]*"//system/security/keystore2",?[[:space:]]*$' "$file"; then
+            echo "Keystore2 already has OpenSSL visibility in $file"
+            continue
+        fi
+        if ! grep -Eq '^[[:space:]]*"//system/security/keystore2/tests",' "$file"; then
+            echo "Missing Keystore2 test visibility entry in $file" >&2
+            return 1
+        fi
+        sed -i 's|^\([[:space:]]*\)"//system/security/keystore2/tests",|\1"//system/security/keystore2",\n&|' "$file" || return 1
+    done
+}
+
 run_risingos() {
     common_prep || return 1
     repo init -u https://github.com/RisingOS-Revived/android.git -b seventeen --git-lfs --depth=1 || return 1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests || return 1
     sync_rom_sources
+    patch_rising_openssl_visibility || return 1
     apply_soong_patches || return 1
     . build/envsetup.sh
     common_env_exports || return 1

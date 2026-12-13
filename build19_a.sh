@@ -1176,7 +1176,7 @@ run_upload_lineage() {
     stage_artifacts
     release_and_notify \
         "lineage-24.0-$(date '+%Y%m%d')" \
-        "https://raw.githubusercontent.com/xc112lg/banner/main/LineageOS-banner%20%282%29.png" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/file_0000000004e0820786bdbe088503484a.png" \
         "Lineage-24.0" \
         "lineage-24.0" \
         "NFC not working" \

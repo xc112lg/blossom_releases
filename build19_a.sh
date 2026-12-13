@@ -683,7 +683,8 @@ run_upload_penguinos() {
         "PenguinOS" \
         "NFC not working" \
         "NFC wont spawn on non NFC variant
-Remove font showing up on setting" \
+Remove font showing up on setting
+Fixed double-tap to wake (DT2W)" \
         "Debloated
 Work with both core and basic gapps
 Signed

@@ -815,6 +815,7 @@ release_and_notify() {
     local hashtag="$4"
     local issues="$5"
     local fixes="$6"
+    fixes="${fixes:+$fixes$'\n'}Fixed GApps installation"
     local notes="$7"
     local github_repo_default="${RELEASE_REPO:-blossom_releases}"
 
@@ -1221,8 +1222,7 @@ run_upload_risingos() {
         "RisingOS Revived 17" \
         "RisingOSRevived" \
         "NFC not working" \
-        "Drop NFC completly
-Fixed GApps installation" \
+        "Drop NFC completly" \
         "Debloated
 Nadeko Kernel
 Removed extra fonts

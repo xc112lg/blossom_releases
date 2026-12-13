@@ -1012,6 +1012,24 @@ TEMPLATE
     else
         echo "Sending Telegram notification..."
 
+        local -a telegram_photo=(--form-string "photo=$banner_image")
+        local banner_dir="" image_tool=""
+        if command -v magick >/dev/null 2>&1; then
+            image_tool=magick
+        elif command -v convert >/dev/null 2>&1; then
+            image_tool=convert
+        fi
+        if [[ -n "$image_tool" ]] && banner_dir=$(mktemp -d); then
+            if curl -fsSL --max-time 30 "$banner_image" -o "$banner_dir/source" &&
+               "$image_tool" "$banner_dir/source[0]" -resize 50% -strip -quality 85 "$banner_dir/banner.jpg"; then
+                telegram_photo=(-F "photo=@$banner_dir/banner.jpg;type=image/jpeg")
+            else
+                echo "Could not resize the Telegram banner; using the original URL." >&2
+            fi
+        else
+            echo "Could not start Telegram banner resizing; using the original URL." >&2
+        fi
+
         local MSG_LENGTH=${#telegram_message}
         echo "Message length: $MSG_LENGTH characters"
         local CAPTION_LIMIT=3500
@@ -1019,22 +1037,13 @@ TEMPLATE
 
         if [ $MSG_LENGTH -le $CAPTION_LIMIT ]; then
             echo "✓ Message fits in caption - sending merged (image + text in one)"
-            local TEMP_JSON
-            TEMP_JSON=$(mktemp)
-            cat > "$TEMP_JSON" << JSONEOF
-{
-    "chat_id": $TELEGRAM_CHAT_ID,
-    "photo": "$banner_image",
-    "caption": $(printf '%s\n' "$telegram_message" | jq -R -s .),
-    "parse_mode": "HTML"
-}
-JSONEOF
             local RESPONSE
-            RESPONSE=$(curl -s -X POST \
-                -H "Content-Type: application/json" \
-                -d @"$TEMP_JSON" \
+            RESPONSE=$(curl -sS \
+                --form-string "chat_id=$TELEGRAM_CHAT_ID" \
+                "${telegram_photo[@]}" \
+                --form-string "caption=$telegram_message" \
+                --form-string "parse_mode=HTML" \
                 "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendPhoto")
-            rm -f "$TEMP_JSON"
 
             if echo "$RESPONSE" | grep -q '"ok":true'; then
                 echo "✓ Telegram notification sent successfully (merged)!"
@@ -1050,9 +1059,9 @@ JSONEOF
 
         if [ "$FALLBACK" == "1" ]; then
             echo "Sending image first..."
-            curl -s -X POST \
-                -H "Content-Type: application/json" \
-                -d "{\"chat_id\": $TELEGRAM_CHAT_ID, \"photo\": \"$banner_image\", \"parse_mode\": \"HTML\"}" \
+            curl -sS \
+                --form-string "chat_id=$TELEGRAM_CHAT_ID" \
+                "${telegram_photo[@]}" \
                 "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendPhoto" > /dev/null
 
             echo "Sending full message..."
@@ -1078,6 +1087,10 @@ JSONEOF
                 echo "✗ Failed to send Telegram notification" >&2
                 echo "Response: $RESPONSE" >&2
             fi
+        fi
+        if [[ -n "$banner_dir" ]]; then
+            rm -f -- "$banner_dir/source" "$banner_dir/banner.jpg"
+            rmdir -- "$banner_dir"
         fi
     fi
 

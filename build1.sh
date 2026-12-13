@@ -803,7 +803,7 @@ run_upload_crdroid() {
     stage_artifacts
     release_and_notify \
         "crDroid-$(date '+%Y%m%d')" \
-        "https://avatars.githubusercontent.com/u/9610671?s=200&v=4" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/crDroid.png" \
         "crDroid" \
         "crDroid" \
         "NFC not working" \
@@ -841,7 +841,7 @@ run_upload_mist() {
     stage_artifacts
     release_and_notify \
         "MistOS-$(date '+%Y%m%d')" \
-        "https://github.com/Project-Mist-OS.png" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/MistOS.png" \
         "MistOS" \
         "MistOS" \
         "NFC not working" \
@@ -860,7 +860,7 @@ run_upload_infinity() {
     stage_artifacts
     release_and_notify \
         "InfinityX-16-$(date '+%Y%m%d')" \
-        "https://avatars.githubusercontent.com/u/155563206?s=200&v=4" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/Project_Infinity_X.png" \
         "ProjectInfinity-X" \
         "InfinityX" \
         "NFC not working" \
@@ -898,7 +898,7 @@ run_upload_lineage() {
     stage_artifacts
     release_and_notify \
         "lineage-23.2-$(date '+%Y%m%d')" \
-        "https://upload.wikimedia.org/wikipedia/commons/a/a3/Lineageos_logo.png" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/lineageos.png" \
         "Lineage-23.2" \
         "lineage-23.2" \
         "NFC not working
@@ -917,7 +917,7 @@ run_upload_lunaris() {
     stage_artifacts
     release_and_notify \
         "LunarisAOSP-$(date '+%Y%m%d')" \
-        "https://avatars.githubusercontent.com/u/193316573?s=200&v=4" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/LunarisAOSP.png" \
         "LunarisAOSP 16.2" \
         "LunarisAOSP" \
         "NFC not working" \

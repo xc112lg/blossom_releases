@@ -1221,9 +1221,11 @@ run_upload_risingos() {
         "RisingOS Revived 17" \
         "RisingOSRevived" \
         "NFC not working" \
-        "Drop NFC completly" \
+        "Drop NFC completly
+Fixed GApps installation" \
         "Debloated
 Nadeko Kernel
+Removed extra fonts
 Builder dont check its own build"
 }
 

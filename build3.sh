@@ -420,7 +420,7 @@ run_upload_evolution() {
         "EvolutionX-16.0" \
         "Evolution-X" \
         "NFC not working" \
-        "NFC wont spawn on non NFC variant" \
+        "Drop NFC completly" \
         "Deleted additional fonts to save more space
 Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
@@ -439,7 +439,7 @@ run_upload_lineage() {
         "lineage-23.2" \
         "NFC not working
 Cant change to stock kernel" \
-        "NFC wont spawn on non NFC variant" \
+        "Drop NFC completly" \
         "Debloated
 Signed
 Includes MIUI Camera,Lunari Dolby
@@ -455,7 +455,7 @@ run_upload_lunaris() {
         "LunarisAOSP 16.2" \
         "LunarisAOSP" \
         "NFC not working" \
-        "NFC wont spawn on non NFC variant" \
+        "Drop NFC completly" \
         "Deleted additional fonts to save more space
 Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife

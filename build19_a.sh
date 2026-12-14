@@ -695,7 +695,7 @@ run_upload_penguinos() {
         "PenguinOS 17" \
         "PenguinOS" \
         "NFC not working" \
-        "NFC wont spawn on non NFC variant
+        "Drop NFC completly
 Fixed DT2W" \
         "Debloated
 Signed

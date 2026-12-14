@@ -681,7 +681,8 @@ run_penguinos() {
     . build/envsetup.sh
     common_env_exports
 
-    ./rom-build.sh blossom --build-type user --vanilla || return 1
+    # Build the OTA directly, skipping the target-files ZIP naming step.
+    ./rom-build.sh blossom --build-type user --vanilla --module otapackage || return 1
 
     run_upload_penguinos
 }
@@ -818,6 +819,13 @@ stage_artifacts() {
     local repo="${RELEASE_REPO:-blossom_releases}"
 
     local built_zips=(out/target/product/*/*.zip)
+    if [[ "$TARGET" == penguinos ]]; then
+        built_zips=(out/target/product/blossom/aospa_blossom-ota.zip)
+        if [[ ! -s "${built_zips[0]}" ]]; then
+            echo "Missing PenguinOS OTA: ${built_zips[0]}"
+            exit 1
+        fi
+    fi
     if [ ${#built_zips[@]} -eq 0 ]; then
         echo "✗ No built zip found under out/target/product/*/ — did the build succeed?" >&2
         exit 1
@@ -826,7 +834,7 @@ stage_artifacts() {
     rm -rf "$repo"
     git clone -q "https://github.com/xc112lg/${repo}" >/dev/null 2>&1
 
-    cp out/target/product/*/*.zip "$repo/"
+    cp -- "${built_zips[@]}" "$repo/" || exit 1
     cp out/target/product/*/*.tar "$repo/" 2>/dev/null || true
 
     cd "$repo"

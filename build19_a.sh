@@ -881,6 +881,7 @@ release_and_notify() {
 {{FIXES}}
 
 <b>📝 Notes:</b>
+Default smallest width is 399 dp
 {{NOTES}}
 
 <b>❤️ Credits & Thanks:</b>

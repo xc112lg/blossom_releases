@@ -764,7 +764,6 @@ run_upload_penguinos() {
         "NFC wont spawn on non NFC variant
 Remove font showing up on setting" \
         "Debloated
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel

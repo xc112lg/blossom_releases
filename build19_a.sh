@@ -699,7 +699,6 @@ run_upload_penguinos() {
 Remove font showing up on setting
 Fixed double-tap to wake (DT2W)" \
         "Debloated
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel

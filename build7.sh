@@ -752,7 +752,6 @@ run_upload_evolution() {
 " \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -771,7 +770,6 @@ run_upload_derpfest() {
 " \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -790,7 +788,6 @@ run_upload_crdroid() {
 " \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -809,7 +806,6 @@ run_upload_alphadroid() {
 " \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -828,7 +824,6 @@ run_upload_mist() {
 " \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -847,7 +842,6 @@ run_upload_infinity() {
 " \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -866,7 +860,6 @@ run_upload_shinkai() {
 " \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -885,7 +878,6 @@ Cant change to Stock Kernel
 " \
         "NFC wont spawn on non NFC variant" \
         "Debloated
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -904,7 +896,6 @@ run_upload_lunaris() {
 " \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -923,7 +914,6 @@ run_upload_axion() {
 " \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel

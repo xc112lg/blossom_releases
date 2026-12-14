@@ -521,7 +521,6 @@ Remove font showing up on setting" \
         "Deleted additional fonts to save more space
 Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 July security patch
@@ -539,7 +538,6 @@ run_upload_lineage() {
 Cant change to stock kernel" \
         "NFC wont spawn on non NFC variant" \
         "Debloated
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 July security patch
@@ -559,7 +557,6 @@ Remove font showing up on setting" \
         "Deleted additional fonts to save more space
 Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 July security patch
@@ -579,7 +576,6 @@ Remove font showing up on setting" \
         "Deleted additional fonts to save more space
 Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 July security patch

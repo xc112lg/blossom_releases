@@ -773,7 +773,6 @@ run_upload_evolution() {
 Remove font showing up on setting" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -792,7 +791,6 @@ run_upload_derpfest() {
 Remove font showing up on setting" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -811,7 +809,6 @@ run_upload_crdroid() {
 Remove font showing up on setting" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -830,7 +827,6 @@ run_upload_alphadroid() {
 Remove font showing up on setting" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -849,7 +845,6 @@ run_upload_mist() {
 Remove font showing up on setting" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -868,7 +863,6 @@ run_upload_infinity() {
 Remove font showing up on setting" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -887,7 +881,6 @@ run_upload_shinkai() {
 Remove font showing up on setting" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -906,7 +899,6 @@ Cant change to Stock Kernel
 " \
         "NFC wont spawn on non NFC variant" \
         "Debloated
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -925,7 +917,6 @@ run_upload_lunaris() {
 Remove font showing up on setting" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel
@@ -944,7 +935,6 @@ run_upload_axion() {
 Remove font showing up on setting" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
-Work with both core and basic gapps
 Signed
 Includes MIUI Camera,Lunari Dolby
 Stock Kernel

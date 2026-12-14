@@ -653,8 +653,8 @@ EOF
 # ------------------------------------------------------------------------------
 install_penguin_bootanimation() (
     local dest=vendor/aospa/bootanimation/bootanimation.zip
-    local url='https://gitlab.com/dtiven13/test5/-/raw/main/Penguinos_Official_Logo_bootanimation.zip'
-    local sha=6d6a2d811b1103d5fe03c604350a5edbcea956e56183706375de5c17ea8c02a4
+    local url='https://gitlab.com/dtiven13/test3/-/raw/main/PenguinOS_Official_Logo_bootanimation_1_.zip'
+    local sha=8ee502afd9265aed9eeac2481fa324c807a2071134767ef43a280bd24ce6667a
     local tmp
     if [[ -f "$dest" ]] && echo "$sha  $dest" | sha256sum --check --status; then
         return 0

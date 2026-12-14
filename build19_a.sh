@@ -651,6 +651,21 @@ EOF
 # ------------------------------------------------------------------------------
 # Variant: PenguinOS
 # ------------------------------------------------------------------------------
+install_penguin_bootanimation() (
+    local dest=vendor/aospa/bootanimation/bootanimation.zip
+    local url='https://gitlab.com/dtiven13/test5/-/raw/main/Penguinos_Official_Logo_bootanimation.zip'
+    local sha=6d6a2d811b1103d5fe03c604350a5edbcea956e56183706375de5c17ea8c02a4
+    local tmp
+    if [[ -f "$dest" ]] && echo "$sha  $dest" | sha256sum --check --status; then
+        return 0
+    fi
+    tmp=$(mktemp "$dest.XXXXXX") || return 1
+    trap 'rm -f -- "$tmp"' EXIT
+    curl -fsSL --retry 3 --max-time 300 "$url" -o "$tmp" || return 1
+    echo "$sha  $tmp" | sha256sum --check --status || return 1
+    chmod 644 "$tmp" && mv -f -- "$tmp" "$dest"
+)
+
 run_penguinos() {
     common_prep
     rm -rf .repo/local_manifests
@@ -658,6 +673,10 @@ run_penguinos() {
     git clone https://github.com/xc112lg/blossom_manifest.git -b aospa .repo/local_manifests || return 1
     sync_rom_sources
 
+    install_penguin_bootanimation || {
+        echo "Could not install the verified PenguinOS boot animation. Stopping build."
+        return 1
+    }
     apply_soong_patches || return 1
     . build/envsetup.sh
     common_env_exports
@@ -814,7 +833,7 @@ stage_artifacts() {
 
     # Keep the release ZIP and drop duplicate OTA ZIPs from upload staging.
     case "$TARGET" in
-        lineage|axion|penguinos|risingos) rm -f -- *-ota.zip ;;
+        lineage|axion|risingos) rm -f -- *-ota.zip ;;
     esac
 }
 

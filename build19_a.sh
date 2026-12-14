@@ -790,6 +790,7 @@ run_risingos() {
     common_env_exports || return 1
 
     export WITH_GMS=false
+    export RISING_DEFAULT_FONTS_ONLY=true
     if [ "${RISING_DEFAULT_FONTS_ONLY:-}" = true ]; then
         configure_rising_default_fonts || return 1
     fi

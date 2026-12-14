@@ -696,7 +696,7 @@ run_upload_penguinos() {
         "PenguinOS" \
         "NFC not working" \
         "NFC wont spawn on non NFC variant
-Fixed double-tap to wake (DT2W)" \
+Fixed DT2W" \
         "Debloated
 Signed
 Includes MIUI Camera,Lunari Dolby

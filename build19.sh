@@ -659,7 +659,7 @@ run_upload_penguinos() {
     stage_artifacts
     release_and_notify \
         "PenguinOS-16.2-$(date '+%Y%m%d')" \
-        "https://github.com/Project-PenguinOS.png" \
+        "https://github.com/xc112lg/banner/raw/refs/heads/main/peguinos-2.png" \
         "PenguinOS 16.2" \
         "PenguinOS" \
         "NFC not working" \

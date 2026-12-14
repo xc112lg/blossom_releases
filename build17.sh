@@ -606,8 +606,7 @@ run_upload_penguinos() {
         "PenguinOS 16.2" \
         "PenguinOS" \
         "NFC not working" \
-        "NFC wont spawn on non NFC variant
-Remove font showing up on setting" \
+        "NFC wont spawn on non NFC variant" \
         "Debloated
 Signed
 Includes MIUI Camera,Lunari Dolby
@@ -948,8 +947,7 @@ run_upload_derpfest() {
         "DerpFest 16.2" \
         "DerpFest" \
         "NFC not working" \
-        "NFC wont spawn on non NFC variant
-Remove font showing up on setting" \
+        "NFC wont spawn on non NFC variant" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
 Includes MIUI Camera,Lunari Dolby
@@ -965,8 +963,7 @@ run_upload_crdroid() {
         "crDroid" \
         "crDroid" \
         "NFC not working" \
-        "NFC wont spawn on non NFC variant
-Remove font showing up on setting" \
+        "NFC wont spawn on non NFC variant" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
 Signed
@@ -983,8 +980,7 @@ run_upload_alphadroid() {
         "AlphaDroid 16.2" \
         "AlphaDroid" \
         "NFC not working" \
-        "NFC wont spawn on non NFC variant
-Remove font showing up on setting" \
+        "NFC wont spawn on non NFC variant" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
 Signed
@@ -1001,8 +997,7 @@ run_upload_mist() {
         "MistOS" \
         "MistOS" \
         "NFC not working" \
-        "NFC wont spawn on non NFC variant
-Remove font showing up on setting" \
+        "NFC wont spawn on non NFC variant" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
 Signed
@@ -1019,8 +1014,7 @@ run_upload_infinity() {
         "ProjectInfinity-X" \
         "InfinityX" \
         "NFC not working" \
-        "NFC wont spawn on non NFC variant
-Remove font showing up on setting" \
+        "NFC wont spawn on non NFC variant" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
 Signed
@@ -1055,8 +1049,7 @@ run_upload_lunaris() {
         "LunarisAOSP 16.2" \
         "LunarisAOSP" \
         "NFC not working" \
-        "NFC wont spawn on non NFC variant
-Remove font showing up on setting" \
+        "NFC wont spawn on non NFC variant" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
 Signed
@@ -1073,8 +1066,7 @@ run_upload_axion() {
         "AxionAOSP" \
         "AxionAOSP" \
         "NFC not working" \
-        "NFC wont spawn on non NFC variant
-Remove font showing up on setting" \
+        "NFC wont spawn on non NFC variant" \
         "Debloated
 Reintroduce Sandbox cause someone need to hide apps from wife
 Signed

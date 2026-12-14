@@ -696,7 +696,6 @@ run_upload_penguinos() {
         "PenguinOS" \
         "NFC not working" \
         "NFC wont spawn on non NFC variant
-Remove font showing up on setting
 Fixed double-tap to wake (DT2W)" \
         "Debloated
 Signed
@@ -1277,10 +1276,10 @@ run_upload_risingos() {
         "RisingOS Revived 17" \
         "RisingOSRevived" \
         "NFC not working" \
-        "Drop NFC completly" \
+        "Drop NFC completly
+Remove font showing up on setting" \
         "Debloated
 Nadeko Kernel
-Removed extra fonts
 Builder dont check its own build"
 }
 

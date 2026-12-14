@@ -775,8 +775,7 @@ run_upload_penguinos() {
         "PenguinOS 16.2" \
         "PenguinOS" \
         "NFC not working" \
-        "NFC wont spawn on non NFC variant
-Remove font showing up on setting" \
+        "NFC wont spawn on non NFC variant" \
         "Debloated
 Signed
 Includes MIUI Camera,Lunari Dolby

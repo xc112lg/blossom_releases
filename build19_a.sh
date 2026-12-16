@@ -204,6 +204,10 @@ apply_soong_patches() (
         git -C "$soong" cherry-pick "$r8_commit" || return 1
     fi
 
+    if [ "${1:-}" = "--r8-only" ]; then
+        return 0
+    fi
+
     if grep -Fq 'debug.SetMemoryLimit(55 * 1024 * 1024 * 1024)' "$soong/cmd/soong_build/main.go"; then
         echo "Soong memory limit patch already applied, skipping."
     else
@@ -364,7 +368,10 @@ run_derpfest() {
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests || return 1
     sync_rom_sources
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
-    apply_soong_patches || return 1
+    # DerpFest 17 forwards Go memory settings to soong_build.
+    export GOMEMLIMIT="${GOMEMLIMIT:-55GiB}"
+    export GOGC="${GOGC:-25}"
+    apply_soong_patches --r8-only || return 1
     . build/envsetup.sh || return 1
 
     export TARGET_INCLUDE_BCR=false

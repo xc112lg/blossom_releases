@@ -360,22 +360,22 @@ git -C vendor/extras diff -- evolution.mk
 run_derpfest() {
     common_prep
     rm -rf .repo/local_manifests vendor/lineage
-    repo init -u https://github.com/DerpFest-AOSP/android_manifest.git -b 16.2 --git-lfs --depth 1
-    git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
+    repo init -u https://github.com/DerpFest-AOSP/android_manifest.git -b 17 --git-lfs --depth 1 || return 1
+    git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests || return 1
     sync_rom_sources
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     sed -i '/^LOCAL_PATH := vendor\/overlay\/fonts$/,/^    FontGoogleSansFlexRegularOverlay$/d' vendor/overlay/overlays.mk
     sed -i '\|include vendor/fontage/config.mk|d' vendor/lineage/config/derpfest.mk
-    sed -i '/Chrome\/Chrome\.apk\.gz/d;/TrichromeLibrary\/TrichromeLibrary\.apk\.gz/d' vendor/gms/common/common-vendor.mk
+    sed -i '/Chrome\/Chrome\.apk\.gz/d;/TrichromeLibrary\/TrichromeLibrary\.apk\.gz/d' vendor/pixel/gms/common/common-vendor.mk
     apply_soong_patches || return 1
-    . build/envsetup.sh
+    . build/envsetup.sh || return 1
 
     export TARGET_INCLUDE_BCR=false
     common_env_exports
 
-    lunch lineage_blossom-bp4a-user
-    m installclean
-    mka derp
+    lunch lineage_blossom-cp2a-user || return 1
+    m installclean || return 1
+    mka derp || return 1
 
     run_upload_derpfest
 }
@@ -1160,9 +1160,9 @@ Builder dont check its own build"
 run_upload_derpfest() {
     stage_artifacts
     release_and_notify \
-        "DerpFest-16.2-$(date '+%Y%m%d')" \
+        "DerpFest-17-$(date '+%Y%m%d')" \
         "https://avatars.githubusercontent.com/u/95412874?s=200&v=4" \
-        "DerpFest 16.2" \
+        "DerpFest 17" \
         "DerpFest" \
         "NFC not working" \
         "Drop NFC completly" \

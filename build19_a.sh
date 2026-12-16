@@ -204,10 +204,6 @@ apply_soong_patches() (
         git -C "$soong" cherry-pick "$r8_commit" || return 1
     fi
 
-    if [ "${1:-}" = "--r8-only" ]; then
-        return 0
-    fi
-
     if grep -Fq 'debug.SetMemoryLimit(55 * 1024 * 1024 * 1024)' "$soong/cmd/soong_build/main.go"; then
         echo "Soong memory limit patch already applied, skipping."
     else
@@ -215,8 +211,13 @@ apply_soong_patches() (
         memory_patch=$(mktemp) || return 1
         trap 'rm -f -- "$memory_patch"' EXIT
         curl -fsSL https://github.com/xc112lg/build_soong/commit/79778bd182d3d06aadf8be9e6d8b3abae15bdb77.patch -o "$memory_patch" || return 1
-        git -C "$soong" apply --check "$memory_patch" &&
+        if git -C "$soong" apply --check "$memory_patch"; then
             git -C "$soong" am "$memory_patch"
+        elif [ "${1:-}" = "--allow-memory-fallback" ]; then
+            echo "Soong memory patch does not apply. Continuing with GOMEMLIMIT and GOGC."
+        else
+            return 1
+        fi
     fi
 )
 
@@ -371,7 +372,7 @@ run_derpfest() {
     # DerpFest 17 forwards Go memory settings to soong_build.
     export GOMEMLIMIT="${GOMEMLIMIT:-55GiB}"
     export GOGC="${GOGC:-25}"
-    apply_soong_patches --r8-only || return 1
+    apply_soong_patches --allow-memory-fallback || return 1
     . build/envsetup.sh || return 1
 
     export TARGET_INCLUDE_BCR=false

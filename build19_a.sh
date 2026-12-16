@@ -363,6 +363,9 @@ git -C vendor/extras diff -- evolution.mk
 # Variant: DerpFest
 # ------------------------------------------------------------------------------
 run_derpfest() {
+    local product_makefile=device/xiaomi/blossom/lineage_blossom.mk
+    local dexpreopt_config='$(call add-product-dex-preopt-module-config,mediatek-telephony-common,disable)'
+
     common_prep
     rm -rf .repo/local_manifests vendor/lineage
     repo init -u https://github.com/DerpFest-AOSP/android_manifest.git -b 17 --git-lfs --depth 1 || return 1
@@ -378,11 +381,18 @@ run_derpfest() {
     export TARGET_INCLUDE_BCR=false
     common_env_exports
 
+    # The legacy MediaTek telephony JAR fails Android 17 dexpreopt verification.
+    if ! grep -Fxq -- "$dexpreopt_config" "$product_makefile"; then
+        printf '\n%s\n' "$dexpreopt_config" >> "$product_makefile" || return 1
+    fi
+
     lunch lineage_blossom-cp2a-user || return 1
     m installclean || return 1
     mka derp || return 1
 
-    run_upload_derpfest
+    if [ "${DERPFEST_BUILD_ONLY:-0}" != 1 ]; then
+        run_upload_derpfest
+    fi
 }
 
 # ------------------------------------------------------------------------------

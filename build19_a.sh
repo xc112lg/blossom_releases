@@ -409,6 +409,7 @@ import sys
 
 derp_config = Path("vendor/lineage/config/derpfest.mk")
 gms_config = Path("vendor/pixel/gms/common/common-vendor.mk")
+board_config = Path("device/xiaomi/blossom/BoardConfig.mk")
 
 def replace_rule(path, source, original, replacement):
     if replacement in source:
@@ -417,6 +418,42 @@ def replace_rule(path, source, original, replacement):
         print(f"Unable to locate the expected rule in {path}: {original}")
         sys.exit(1)
     return source.replace(original, replacement, 1)
+
+board = board_config.read_text()
+original_partitions = """# Dynamic sizing = built content + reserve (content: system 1.2G, product 622M, system_ext 557M, vendor 555M).
+# No fixed vendor size: a fixed one pads vendor.img and the vendor.img+recovery.img check can then never pass.
+BOARD_SYSTEMIMAGE_PARTITION_RESERVED_SIZE := 536870912 # 512 MiB (GApps needs ~333 MiB free on /system)
+BOARD_PRODUCTIMAGE_PARTITION_RESERVED_SIZE := 402653184 # 384 MiB (GApps may install to /product)
+BOARD_SYSTEM_EXTIMAGE_PARTITION_RESERVED_SIZE := 268435456 # 256 MiB
+BOARD_VENDORIMAGE_PARTITION_RESERVED_SIZE := 67108864 # 64 MiB
+
+# Inode counts. The build sizes ext4 inode tables to the exact file count of the
+# image, which leaves no headroom: product (997 files) got 1008 inodes and
+# system_ext (3668 files) got 3712, so GApps installs fail with ENOSPC on
+# /product even though block space is free. Set explicit counts with room to spare.
+BOARD_PRODUCTIMAGE_EXTFS_INODE_COUNT := 4096
+BOARD_SYSTEM_EXTIMAGE_EXTFS_INODE_COUNT := 8192
+BOARD_SYSTEMIMAGE_EXTFS_INODE_COUNT := 8192
+"""
+derp_partitions = """# Dynamic images use the built content plus a reserve.
+BOARD_VENDORIMAGE_PARTITION_RESERVED_SIZE := 67108864 # 64 MiB
+
+ifneq ($(and $(strip $(DERPFEST_VERSION)),$(filter true,$(WITH_GMS))),)
+# DerpFest bundles GMS in the images, so use smaller reserves and size inodes from the contents.
+BOARD_SYSTEMIMAGE_PARTITION_RESERVED_SIZE := 268435456 # 256 MiB
+BOARD_PRODUCTIMAGE_PARTITION_RESERVED_SIZE := 268435456 # 256 MiB
+BOARD_SYSTEM_EXTIMAGE_PARTITION_RESERVED_SIZE := 67108864 # 64 MiB
+else
+# Leave space and free inodes for GApps installed from recovery.
+BOARD_SYSTEMIMAGE_PARTITION_RESERVED_SIZE := 536870912 # 512 MiB
+BOARD_PRODUCTIMAGE_PARTITION_RESERVED_SIZE := 402653184 # 384 MiB
+BOARD_SYSTEM_EXTIMAGE_PARTITION_RESERVED_SIZE := 268435456 # 256 MiB
+BOARD_PRODUCTIMAGE_EXTFS_INODE_COUNT := 4096
+BOARD_SYSTEM_EXTIMAGE_EXTFS_INODE_COUNT := 8192
+BOARD_SYSTEMIMAGE_EXTFS_INODE_COUNT := 8192
+endif
+"""
+board = replace_rule(board_config, board, original_partitions, derp_partitions)
 
 derp = derp_config.read_text()
 for rule in (
@@ -470,6 +507,7 @@ if extra_entries:
 derp_config.write_text(derp)
 gms_config.write_text(gms)
 overrides_file.write_text(overrides)
+board_config.write_text(board)
 PY
 
     lunch lineage_blossom-cp2a-user || return 1

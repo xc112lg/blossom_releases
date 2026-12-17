@@ -494,9 +494,11 @@ gms = replace_rule(gms_config, gms, gms_overlays, filters + gms_overlays)
 
 overrides_file = Path("device/xiaomi/blossom/remove_packages/Android.bp")
 overrides = overrides_file.read_text()
+# Remove the exclusion added by earlier versions of this recipe.
+overrides = overrides.replace('        "LMOSystemUIClock",\n', "")
 extra_packages = (
     "UdfpsAnimations", "UdfpsIcons", "Accord", "OmniStyle",
-    "DerpFestClocks-Words", "LMOSystemUIClock", "GameSpace",
+    "DerpFestClocks-Words", "GameSpace",
     "BatteryStatsViewer", "AxThemeStore", "DerpWalls", "Changelog",
 )
 entries = {line.strip() for line in overrides.splitlines()}

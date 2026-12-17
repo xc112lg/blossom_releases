@@ -456,11 +456,13 @@ endif
 board = replace_rule(board_config, board, original_partitions, derp_partitions)
 
 derp = derp_config.read_text()
+# Restore Pixel sounds in trees patched by earlier runs.
+sounds_inherit = "$(call inherit-product, vendor/pixel/sounds/products/sounds.mk)"
+derp = derp.replace(f"# Blossom debloat: {sounds_inherit}", sounds_inherit)
 for rule in (
     "include vendor/fontage/config.mk",
     "include vendor/overlay/overlays.mk",
     "$(call inherit-product, vendor/pixel/clocks/products/clocks.mk)",
-    "$(call inherit-product, vendor/pixel/sounds/products/sounds.mk)",
     "$(call inherit-product, vendor/pixel/themepicker/products/themepicker.mk)",
 ):
     derp = replace_rule(derp_config, derp, rule, f"# Blossom debloat: {rule}")

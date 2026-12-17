@@ -476,9 +476,7 @@ PY
     m installclean || return 1
     mka derp || return 1
 
-    if [ "${DERPFEST_BUILD_ONLY:-0}" != 1 ]; then
-        run_upload_derpfest
-    fi
+    run_upload_derpfest
 }
 
 # ------------------------------------------------------------------------------

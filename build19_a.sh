@@ -403,6 +403,75 @@ if patched not in source:
     generator.write_text(source.replace(original, patched, 1))
 PY
 
+    python3 - <<'PY' || return 1
+from pathlib import Path
+import sys
+
+derp_config = Path("vendor/lineage/config/derpfest.mk")
+gms_config = Path("vendor/pixel/gms/common/common-vendor.mk")
+
+def replace_rule(path, source, original, replacement):
+    if replacement in source:
+        return source
+    if source.count(original) != 1:
+        print(f"Unable to locate the expected rule in {path}: {original}")
+        sys.exit(1)
+    return source.replace(original, replacement, 1)
+
+derp = derp_config.read_text()
+for rule in (
+    "include vendor/fontage/config.mk",
+    "include vendor/overlay/overlays.mk",
+    "$(call inherit-product, vendor/pixel/clocks/products/clocks.mk)",
+    "$(call inherit-product, vendor/pixel/sounds/products/sounds.mk)",
+    "$(call inherit-product, vendor/pixel/themepicker/products/themepicker.mk)",
+):
+    derp = replace_rule(derp_config, derp, rule, f"# Blossom debloat: {rule}")
+
+gms_inherit = "$(call inherit-product, vendor/pixel/gms/products/gms.mk)"
+derp = replace_rule(derp_config, derp, gms_inherit,
+                    "WITH_GMS_COMMS_SUITE := false\n" + gms_inherit)
+
+# Keep the Play stack, WebView/Trichrome, and the Google onboarding components.
+gms = gms_config.read_text()
+gms_overlays = "include vendor/pixel/gms/common/overlays.mk"
+filters = r"""
+PRODUCT_PACKAGES := $(filter \
+    com.google.android.extservices com.google.android.gmssystem.prodvic \
+    GoogleExtShared GoogleServicesFramework ModuleMetadataGoogle \
+    Phonesky PrebuiltGmsCoreVic% AndroidPlatformServices \
+    ConfigUpdater PartnerSetupPrebuilt GoogleRestorePrebuilt% \
+    SetupWizardPrebuilt% SetupWizardPixelPrebuilt% \
+    WebViewGoogle-Stub TrichromeLibrary-Stub \
+    ,$(PRODUCT_PACKAGES))
+PRODUCT_COPY_FILES := $(filter-out \
+    %/Chrome.apk.gz \
+    vendor/pixel/gms/common/proprietary/product/usr/srec/% \
+    vendor/pixel/gms/common/proprietary/product/usr/share/ime/google/% \
+    ,$(PRODUCT_COPY_FILES))
+
+"""
+gms = replace_rule(gms_config, gms, gms_overlays, filters + gms_overlays)
+
+overrides_file = Path("device/xiaomi/blossom/remove_packages/Android.bp")
+overrides = overrides_file.read_text()
+extra_packages = (
+    "UdfpsAnimations", "UdfpsIcons", "Accord", "OmniStyle",
+    "DerpFestClocks-Words", "LMOSystemUIClock", "GameSpace",
+    "BatteryStatsViewer", "AxThemeStore", "DerpWalls", "Changelog",
+)
+entries = {line.strip() for line in overrides.splitlines()}
+extra_entries = [f'        "{package}",\n' for package in extra_packages
+                 if f'"{package}",' not in entries]
+if extra_entries:
+    anchor = "    overrides: [\n"
+    overrides = replace_rule(overrides_file, overrides, anchor, anchor + "".join(extra_entries))
+
+derp_config.write_text(derp)
+gms_config.write_text(gms)
+overrides_file.write_text(overrides)
+PY
+
     lunch lineage_blossom-cp2a-user || return 1
     m installclean || return 1
     mka derp || return 1

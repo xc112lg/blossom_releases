@@ -386,6 +386,23 @@ run_derpfest() {
         printf '\n%s\n' "$dexpreopt_config" >> "$product_makefile" || return 1
     fi
 
+    # Private font resources must not add an empty android.R.font public API.
+    python3 - frameworks/base/tools/aapt2/java/JavaClassGenerator.cpp <<'PY' || return 1
+from pathlib import Path
+import sys
+
+generator = Path(sys.argv[1])
+original = "const bool force_creation_if_empty = is_public;"
+patched = """const bool force_creation_if_empty =
+          is_public && (out_package_name != "android" || type->named_type.type != ResourceType::kFont);"""
+source = generator.read_text()
+if patched not in source:
+    if source.count(original) != 1:
+        print(f"Unable to locate AAPT's empty resource class rule in {generator}")
+        sys.exit(1)
+    generator.write_text(source.replace(original, patched, 1))
+PY
+
     lunch lineage_blossom-cp2a-user || return 1
     m installclean || return 1
     mka derp || return 1

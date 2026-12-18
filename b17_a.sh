@@ -568,6 +568,7 @@ overrides = overrides.replace('        "LMOSystemUIClock",\n', "")
 extra_packages = (
     "UdfpsAnimations", "UdfpsIcons", "Accord", "OmniStyle",
     "DerpFestClocks-Words", "GameSpace",
+    "PrebuiltDeskClockGoogle_76007351", "PrebuiltDeskClockGoogle_76042511",
     "BatteryStatsViewer", "DerpWalls", "Changelog",
 )
 entries = {line.strip() for line in overrides.splitlines()}

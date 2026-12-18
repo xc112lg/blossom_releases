@@ -439,6 +439,48 @@ run_derpfest() {
     repo init -u https://github.com/DerpFest-AOSP/android_manifest.git -b 17 --git-lfs --depth 1 || return 1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests || return 1
     sync_rom_sources
+
+    # DerpLauncher 17: prevent an activity-context wallpaper receiver leak.
+    python3 - <<'PY_LAUNCHER_RECEIVER' || return 1
+from pathlib import Path
+import re
+import sys
+
+launcher = Path("packages/apps/Launcher3/src/com/android/launcher3/util/WallpaperOffsetInterpolator.java")
+try:
+    source = launcher.read_text()
+except OSError as exc:
+    sys.exit(f"[DerpLauncher] Receiver leak fix: {exc}")
+
+# Match only the wallpaper receiver constructor, not other context uses.
+receiver = re.compile(
+    r"(?m)^(?P<indent>[ \t]*)mWallpaperChangeReceiver\s*=\s*new\s+"
+    r"SimpleBroadcastReceiver\(\s*(?P<context>[^,]+?)\s*,\s*"
+    r"UI_HELPER_EXECUTOR\s*,\s*i\s*->\s*onWallpaperChanged\(\)\s*\);"
+)
+matches = list(receiver.finditer(source))
+if len(matches) != 1:
+    sys.exit(f"[DerpLauncher] Expected one wallpaper receiver in {launcher}; found {len(matches)}")
+match = matches[0]
+context = re.sub(r"\s+", "", match.group("context"))
+if context in ("mContext.getApplicationContext()",
+               "workspace.getContext().getApplicationContext()"):
+    print("[DerpLauncher] Receiver leak fix already applied; skipping.")
+elif context in ("workspace.getContext()", "mContext"):
+    indent = match.group("indent")
+    comment = (
+        indent + "// Receiver registration and cleanup run asynchronously on UI_HELPER_EXECUTOR.\n"
+        + indent + "// Use the application context so activity destruction cannot race queued cleanup.\n"
+    )
+    source = (source[:match.start()] + comment
+              + source[match.start():match.start("context")]
+              + "mContext.getApplicationContext()" + source[match.end("context"):])
+    launcher.write_text(source)
+    print("[DerpLauncher] Receiver leak fix applied.")
+else:
+    sys.exit(f"[DerpLauncher] Unexpected wallpaper receiver context in {launcher}: {context}")
+PY_LAUNCHER_RECEIVER
+
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     # DerpFest 17 forwards Go memory settings to soong_build.
     export GOMEMLIMIT="${GOMEMLIMIT:-55GiB}"

@@ -527,9 +527,16 @@ derp = derp_config.read_text()
 # Restore Pixel sounds in trees patched by earlier runs.
 sounds_inherit = "$(call inherit-product, vendor/pixel/sounds/products/sounds.mk)"
 derp = derp.replace(f"# Blossom debloat: {sounds_inherit}", sounds_inherit)
+# Keep the two framework black themes from the optional overlay collection.
+overlay_include = "include vendor/overlay/overlays.mk"
+disabled_overlay_include = f"# Blossom debloat: {overlay_include}"
+derp = derp.replace(disabled_overlay_include, overlay_include)
+derp = replace_rule(
+    derp_config, derp, overlay_include,
+    "PRODUCT_PACKAGES += DerpFestBlackTheme UIStyleBlackThemeAndroid",
+)
 for rule in (
     "include vendor/fontage/config.mk",
-    "include vendor/overlay/overlays.mk",
     "$(call inherit-product, vendor/pixel/clocks/products/clocks.mk)",
     "$(call inherit-product, vendor/pixel/themepicker/products/themepicker.mk)",
 ):

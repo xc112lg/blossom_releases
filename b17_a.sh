@@ -1376,7 +1376,8 @@ run_upload_derpfest() {
         "DerpFest" \
         "NFC not working" \
         "Drop NFC completly" \
-        "Debloated
+        "GMS BUILD DONT INSTALL GAPPS
+Debloated
 Nadeko Kernel
 Builder dont check its own build"
 }

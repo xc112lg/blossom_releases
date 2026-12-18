@@ -550,6 +550,7 @@ PRODUCT_PACKAGES := $(filter \
     ConfigUpdater PartnerSetupPrebuilt GoogleRestorePrebuilt% \
     SetupWizardPrebuilt% SetupWizardPixelPrebuilt% \
     WebViewGoogle-Stub TrichromeLibrary-Stub \
+    FilesPrebuilt StorageManagerGoogle \
     ,$(PRODUCT_PACKAGES))
 PRODUCT_COPY_FILES := $(filter-out \
     %/Chrome.apk.gz \
@@ -567,7 +568,7 @@ overrides = overrides.replace('        "LMOSystemUIClock",\n', "")
 extra_packages = (
     "UdfpsAnimations", "UdfpsIcons", "Accord", "OmniStyle",
     "DerpFestClocks-Words", "GameSpace",
-    "BatteryStatsViewer", "AxThemeStore", "DerpWalls", "Changelog",
+    "BatteryStatsViewer", "DerpWalls", "Changelog",
 )
 entries = {line.strip() for line in overrides.splitlines()}
 extra_entries = [f'        "{package}",\n' for package in extra_packages

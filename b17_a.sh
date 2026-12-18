@@ -539,7 +539,7 @@ gms_inherit = "$(call inherit-product, vendor/pixel/gms/products/gms.mk)"
 derp = replace_rule(derp_config, derp, gms_inherit,
                     "WITH_GMS_COMMS_SUITE := false\n" + gms_inherit)
 
-# Keep the Play stack, WebView/Trichrome, and the Google onboarding components.
+# Keep the Play stack, WebView/Trichrome, Google onboarding, and Google Clock.
 gms = gms_config.read_text()
 gms_overlays = "include vendor/pixel/gms/common/overlays.mk"
 filters = r"""
@@ -551,6 +551,7 @@ PRODUCT_PACKAGES := $(filter \
     SetupWizardPrebuilt% SetupWizardPixelPrebuilt% \
     WebViewGoogle-Stub TrichromeLibrary-Stub \
     FilesPrebuilt StorageManagerGoogle \
+    PrebuiltDeskClockGoogle% \
     ,$(PRODUCT_PACKAGES))
 PRODUCT_COPY_FILES := $(filter-out \
     %/Chrome.apk.gz \
@@ -559,16 +560,20 @@ PRODUCT_COPY_FILES := $(filter-out \
     ,$(PRODUCT_COPY_FILES))
 
 """
+# Update the filter in source trees already patched by this recipe.
+previous_filters = filters.replace("    PrebuiltDeskClockGoogle% \\\n", "")
+gms = gms.replace(previous_filters + gms_overlays, filters + gms_overlays, 1)
 gms = replace_rule(gms_config, gms, gms_overlays, filters + gms_overlays)
 
 overrides_file = Path("device/xiaomi/blossom/remove_packages/Android.bp")
 overrides = overrides_file.read_text()
-# Remove the exclusion added by earlier versions of this recipe.
+# Clear stale clock exclusions from earlier versions of this recipe.
 overrides = overrides.replace('        "LMOSystemUIClock",\n', "")
+overrides = overrides.replace('        "PrebuiltDeskClockGoogle_76007351",\n', "")
+overrides = overrides.replace('        "PrebuiltDeskClockGoogle_76042511",\n', "")
 extra_packages = (
     "UdfpsAnimations", "UdfpsIcons", "Accord", "OmniStyle",
     "DerpFestClocks-Words", "GameSpace",
-    "PrebuiltDeskClockGoogle_76007351", "PrebuiltDeskClockGoogle_76042511",
     "BatteryStatsViewer", "DerpWalls", "Changelog",
 )
 entries = {line.strip() for line in overrides.splitlines()}

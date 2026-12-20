@@ -300,6 +300,7 @@ common_env_exports() {
     export TARGET_INCLUDE_BCR=false
     export TARGET_PREBUILT_BCR=false
     export TARGET_ENABLE_BLUR=true
+    export TARGET_USES_BLUR=true
     export AXION_MAINTAINER=xc112lg
     export ALPHA_MAINTAINER="xc112lg | How's Your Day"
     export MISTOS_MAINTAINER="xc112lg"

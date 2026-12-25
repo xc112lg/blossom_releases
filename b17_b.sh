@@ -977,6 +977,9 @@ run_penguinos() {
     . build/envsetup.sh
     common_env_exports
 
+    # Avoid staging a previous PenguinOS build after an incremental rebuild.
+    rm -f -- out/target/product/blossom/PenguinOS-*-blossom.zip \
+        out/target/product/blossom/aospa_blossom-ota.zip || return 1
     ./rom-build.sh blossom --build-type user --vanilla || return 1
 
     run_upload_penguinos
@@ -1113,13 +1116,13 @@ stage_artifacts() {
     local repo="${RELEASE_REPO:-blossom_releases}"
 
     local built_zips=(out/target/product/*/*.zip)
-    # if [[ "$TARGET" == penguinos ]]; then
-    #     built_zips=(out/target/product/blossom/aospa_blossom-ota.zip)
-    #     if [[ ! -s "${built_zips[0]}" ]]; then
-    #         echo "Missing PenguinOS OTA: ${built_zips[0]}"
-    #         exit 1
-    #     fi
-    # fi
+    if [[ "$TARGET" == penguinos ]]; then
+        built_zips=(out/target/product/blossom/PenguinOS-*-blossom.zip)
+        if [[ ${#built_zips[@]} -ne 1 || ! -s "${built_zips[0]}" ]]; then
+            echo "Expected one nonempty PenguinOS Blossom release ZIP in the product directory." >&2
+            exit 1
+        fi
+    fi
     if [ ${#built_zips[@]} -eq 0 ]; then
         echo "✗ No built zip found under out/target/product/*/ — did the build succeed?" >&2
         exit 1

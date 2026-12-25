@@ -1,0 +1,364 @@
+diff --git a/src/com/android/settings/themes/MediaUtils.kt b/src/com/android/settings/themes/MediaUtils.kt
+index 2d1348f..ae14e3e 100644
+--- a/src/com/android/settings/themes/MediaUtils.kt
++++ b/src/com/android/settings/themes/MediaUtils.kt
+@@ -10,6 +10,7 @@ import android.app.WallpaperManager
+ import android.content.Context
+ import android.content.SharedPreferences
+ import android.graphics.Bitmap
++import android.graphics.ImageDecoder
+ import android.media.MediaMetadataRetriever
+ import android.net.Uri
+ import android.util.Log
+@@ -214,8 +215,27 @@ object MediaUtils {
+         }
+     }
+ 
++    // The active file is always named active_wallpaper.mp4, even for GIF and WebP.
++    fun hasImageHeader(file: File): Boolean {
++        val header = ByteArray(12)
++        file.inputStream().use { java.io.DataInputStream(it).readFully(header) }
++        val signature = String(header, Charsets.US_ASCII)
++        return signature.startsWith("GIF87a") || signature.startsWith("GIF89a") ||
++            (signature.startsWith("RIFF") && signature.startsWith("WEBP", 8))
++    }
++
+     fun getVideoThumbnail(file: File): Bitmap? {
+         if (!file.exists()) return null
++        if (isAnimatedImageFormat(file.absolutePath)) {
++            return try {
++                ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, _, _ ->
++                    decoder.setTargetSampleSize(4)
++                }
++            } catch (e: IOException) {
++                Log.w(TAG, "Cannot decode wallpaper thumbnail", e)
++                null
++            }
++        }
+         val retriever = MediaMetadataRetriever()
+         return try {
+             retriever.setDataSource(file.absolutePath)
+diff --git a/src/com/android/settings/themes/VideoWallpaperSection.kt b/src/com/android/settings/themes/VideoWallpaperSection.kt
+index efa28b2..812811d 100644
+--- a/src/com/android/settings/themes/VideoWallpaperSection.kt
++++ b/src/com/android/settings/themes/VideoWallpaperSection.kt
+@@ -6,6 +6,10 @@
+ package com.android.settings.themes
+ 
+ import android.graphics.Bitmap
++import android.graphics.ImageDecoder
++import android.graphics.drawable.AnimatedImageDrawable
++import android.graphics.drawable.Drawable
++import android.widget.ImageView
+ import android.media.MediaPlayer
+ import android.widget.VideoView
+ import androidx.activity.compose.BackHandler
+@@ -324,6 +328,34 @@ private fun VideoPreviewCard(
+ 
+ @Composable
+ private fun VideoPreview(file: File) {
++    val preview by produceState<Result<Drawable?>?>(null, file, file.lastModified()) {
++        value = withContext(Dispatchers.IO) {
++            runCatching {
++                if (MediaUtils.hasImageHeader(file)) {
++                    ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)) { decoder, info, _ ->
++                        decoder.setTargetSampleSize((maxOf(info.size.width, info.size.height) / 1024).coerceAtLeast(1))
++                    }
++                } else null
++            }
++        }
++    }
++    val result = preview ?: return
++    if (result.isFailure) return
++    val image = result.getOrNull()
++    if (image != null) {
++        DisposableEffect(image) {
++            val animation = image as? AnimatedImageDrawable
++            animation?.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
++            animation?.start()
++            onDispose { animation?.stop() }
++        }
++        AndroidView(
++            factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP } },
++            update = { it.setImageDrawable(image) },
++            modifier = Modifier.fillMaxSize()
++        )
++        return
++    }
+     AndroidView(
+         factory = { context ->
+             VideoView(context).apply {
+diff --git a/src/com/android/settings/themes/VideoWallpaperService.kt b/src/com/android/settings/themes/VideoWallpaperService.kt
+index 8e85c7e..2e31913 100644
+--- a/src/com/android/settings/themes/VideoWallpaperService.kt
++++ b/src/com/android/settings/themes/VideoWallpaperService.kt
+@@ -12,7 +12,10 @@ import android.content.Intent
+ import android.content.IntentFilter
+ import android.content.SharedPreferences
+ import android.graphics.Canvas
++import android.graphics.ImageDecoder
+ import android.graphics.Paint
++import android.graphics.drawable.AnimatedImageDrawable
++import android.graphics.drawable.Drawable
+ import android.media.MediaPlayer
+ import android.os.Build
+ import android.os.Handler
+@@ -20,6 +23,11 @@ import android.os.Looper
+ import android.service.wallpaper.WallpaperService
+ import android.util.Log
+ import android.view.SurfaceHolder
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
+ import java.io.File
+ import java.io.IOException
+ 
+@@ -34,7 +42,9 @@ class VideoWallpaperService : WallpaperService() {
+         return VideoEngine()
+     }
+ 
+-    private inner class VideoEngine : Engine() {
++    private inner class VideoEngine : Engine(), Drawable.Callback {
++        private var image: Drawable? = null
++        private var decodeJob: Job? = null
+         private var mediaPlayer: MediaPlayer? = null
+         private var isVisible = false
+         private var isPrepared = false
+@@ -69,8 +79,7 @@ class VideoWallpaperService : WallpaperService() {
+                                 currentVideoPath = newPath
+                                 retryCount = 0
+                                 handler?.post {
+-                                    releaseMediaPlayer()
+-                                    activeHolder?.let { createMediaPlayer(it) } ?: createMediaPlayer(holder)
++                                    activeHolder?.let { loadWallpaper(it) } ?: loadWallpaper(holder)
+                                 }
+                             }
+                         } else {
+@@ -103,7 +112,7 @@ class VideoWallpaperService : WallpaperService() {
+                     }
+                     retryCount = 0
+                     handler?.post {
+-                        activeHolder?.let { createMediaPlayer(it) } ?: createMediaPlayer(surfaceHolder)
++                        activeHolder?.let { loadWallpaper(it) } ?: loadWallpaper(surfaceHolder)
+                     }
+                 }
+             }
+@@ -117,7 +126,7 @@ class VideoWallpaperService : WallpaperService() {
+                         triggerReload()
+                     }
+                 }
+-                registerReceiver(updateReceiver, updateFilter)
++                registerReceiver(updateReceiver, updateFilter, Context.RECEIVER_NOT_EXPORTED)
+             } catch (e: Exception) {
+                 Log.e(TAG, "Error registering receivers", e)
+             }
+@@ -126,8 +135,8 @@ class VideoWallpaperService : WallpaperService() {
+ 
+             checkFileRunnable = Runnable {
+                 activeHolder?.let {
+-                    if (mediaPlayer == null) {
+-                        createMediaPlayer(it)
++                    if (mediaPlayer == null && image == null && decodeJob == null) {
++                        loadWallpaper(it)
+                     }
+                 }
+             }
+@@ -136,8 +145,7 @@ class VideoWallpaperService : WallpaperService() {
+                 Log.d(TAG, "Executing delayed reload")
+                 loadSettings()
+                 activeHolder?.let {
+-                    releaseMediaPlayer()
+-                    createMediaPlayer(it)
++                    loadWallpaper(it)
+                 }
+             }
+         }
+@@ -151,6 +159,7 @@ class VideoWallpaperService : WallpaperService() {
+ 
+         override fun onVisibilityChanged(visible: Boolean) {
+             isVisible = visible
++            updateImageVisibility()
+ 
+             if (visible) {
+                 if (mediaPlayer != null && isPrepared && mediaPlayer?.isPlaying == false) {
+@@ -169,18 +178,19 @@ class VideoWallpaperService : WallpaperService() {
+             super.onSurfaceCreated(holder)
+             activeHolder = holder
+             retryCount = 0
+-            createMediaPlayer(holder)
++            loadWallpaper(holder)
+         }
+ 
+         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+             super.onSurfaceChanged(holder, format, width, height)
+             activeHolder = holder
++            image?.let { invalidateDrawable(it) }
+         }
+ 
+         override fun onSurfaceDestroyed(holder: SurfaceHolder) {
+             super.onSurfaceDestroyed(holder)
+             activeHolder = null
+-            releaseMediaPlayer()
++            releaseWallpaper()
+         }
+ 
+         override fun onDestroy() {
+@@ -210,7 +220,7 @@ class VideoWallpaperService : WallpaperService() {
+                 handler = null
+             }
+ 
+-            releaseMediaPlayer()
++            releaseWallpaper()
+             prefs = null
+ 
+             Log.d(TAG, "Engine destroyed, all resources cleaned")
+@@ -236,7 +246,54 @@ class VideoWallpaperService : WallpaperService() {
+             )
+         }
+ 
+-        private fun createMediaPlayer(holder: SurfaceHolder) {
++        private fun updateImageVisibility() {
++            val drawable = image ?: return
++            if (isVisible) {
++                (drawable as? AnimatedImageDrawable)?.start()
++                invalidateDrawable(drawable)
++            } else {
++                (drawable as? AnimatedImageDrawable)?.stop()
++                handler?.removeCallbacksAndMessages(drawable)
++            }
++        }
++
++        override fun scheduleDrawable(who: Drawable, what: Runnable, time: Long) {
++            if (who === image && isVisible) {
++                unscheduleDrawable(who, what)
++                handler?.postAtTime(what, who, time)
++            }
++        }
++
++        override fun unscheduleDrawable(who: Drawable, what: Runnable) {
++            handler?.removeCallbacks(what, who)
++        }
++
++        override fun invalidateDrawable(who: Drawable) {
++            val holder = activeHolder ?: return
++            if (who !== image || !isVisible || !holder.surface.isValid) return
++            try {
++                // Software drawing lets AnimatedImageDrawable schedule the next frame.
++                val canvas = holder.lockCanvas() ?: return
++                try {
++                    canvas.drawColor(android.graphics.Color.BLACK)
++                    val scale = maxOf(canvas.width.toFloat() / who.intrinsicWidth,
++                        canvas.height.toFloat() / who.intrinsicHeight)
++                    val x = (canvas.width - who.intrinsicWidth * scale) / 2
++                    val y = (canvas.height - who.intrinsicHeight * scale) / 2
++                    canvas.translate(x, y)
++                    canvas.scale(scale, scale)
++                    who.draw(canvas)
++                } finally {
++                    holder.unlockCanvasAndPost(canvas)
++                }
++            } catch (e: RuntimeException) {
++                Log.w(TAG, "Wallpaper surface unavailable", e)
++            }
++        }
++
++        private fun loadWallpaper(holder: SurfaceHolder) {
++            if (activeHolder !== holder) return
++            releaseWallpaper()
+             try {
+                 val wallpaperFile = MediaUtils.getCurrentWallpaperFile(this@VideoWallpaperService)
+ 
+@@ -244,8 +301,6 @@ class VideoWallpaperService : WallpaperService() {
+                     val path = wallpaperFile?.absolutePath ?: "unknown"
+                     Log.w(TAG, "Wallpaper file unavailable ($path).")
+ 
+-                    releaseMediaPlayer()
+-
+                     if (wallpaperFile != null && retryCount < 10) {
+                         Log.d(TAG, "Retrying in 2s... ($retryCount)")
+                         retryCount++
+@@ -265,6 +320,42 @@ class VideoWallpaperService : WallpaperService() {
+                 Log.d(TAG, "Loading wallpaper: ${wallpaperFile.absolutePath}")
+                 currentVideoPath = wallpaperFile.absolutePath
+ 
++                val frame = holder.surfaceFrame
++                val width = frame.width().coerceAtLeast(1)
++                val height = frame.height().coerceAtLeast(1)
++                decodeJob = CoroutineScope(Dispatchers.Main).launch {
++                    try {
++                        val drawable = withContext(Dispatchers.IO) {
++                            if (!MediaUtils.hasImageHeader(wallpaperFile)) return@withContext null
++                            ImageDecoder.decodeDrawable(ImageDecoder.createSource(wallpaperFile)) { decoder, info, _ ->
++                                val sample = maxOf(info.size.width / width, info.size.height / height)
++                                decoder.setTargetSampleSize(sample.coerceAtLeast(1))
++                            }
++                        }
++                        if (drawable == null) {
++                            createMediaPlayer(holder, wallpaperFile)
++                        } else {
++                            image = drawable
++                            drawable.callback = this@VideoEngine
++                            drawable.setBounds(0, 0, drawable.intrinsicWidth, drawable.intrinsicHeight)
++                            if (drawable is AnimatedImageDrawable) {
++                                drawable.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
++                            }
++                            updateImageVisibility()
++                        }
++                    } catch (e: IOException) {
++                        Log.e(TAG, "Cannot decode wallpaper", e)
++                        drawErrorMessage(holder, "Failed to load wallpaper")
++                    }
++                }
++            } catch (e: Exception) {
++                Log.e(TAG, "Cannot open wallpaper", e)
++                drawErrorMessage(holder, "Failed to load wallpaper")
++            }
++        }
++
++        private fun createMediaPlayer(holder: SurfaceHolder, wallpaperFile: File) {
++            try {
+                 mediaPlayer = MediaPlayer().apply {
+                     setSurface(holder.surface)
+                     setDataSource(wallpaperFile.absolutePath)
+@@ -286,7 +377,7 @@ class VideoWallpaperService : WallpaperService() {
+                     setOnErrorListener { _, what, extra ->
+                         Log.e(TAG, "MediaPlayer error: what=$what, extra=$extra")
+                         val errorMsg = getErrorMessage(what)
+-                        releaseMediaPlayer()
++                        releaseWallpaper()
+                         drawErrorMessage(holder, errorMsg)
+                         true
+                     }
+@@ -310,11 +401,11 @@ class VideoWallpaperService : WallpaperService() {
+ 
+             } catch (e: IOException) {
+                 Log.e(TAG, "Error creating MediaPlayer: ${e.message}", e)
+-                releaseMediaPlayer()
++                releaseWallpaper()
+                 drawErrorMessage(holder, "Failed to load video")
+             } catch (e: Exception) {
+                 Log.e(TAG, "Unexpected error: ${e.message}", e)
+-                releaseMediaPlayer()
++                releaseWallpaper()
+                 drawErrorMessage(holder, "Unexpected error")
+             }
+         }
+@@ -399,7 +490,15 @@ class VideoWallpaperService : WallpaperService() {
+             }
+         }
+ 
+-        private fun releaseMediaPlayer() {
++        private fun releaseWallpaper() {
++            decodeJob?.cancel()
++            decodeJob = null
++            image?.let {
++                it.callback = null
++                (it as? AnimatedImageDrawable)?.stop()
++                handler?.removeCallbacksAndMessages(it)
++                image = null
++            }
+             mediaPlayer?.let {
+                 try {
+                     if (it.isPlaying) {

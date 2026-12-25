@@ -1,0 +1,200 @@
+diff --git a/src/com/android/settings/themes/VideoWallpaperSection.kt b/src/com/android/settings/themes/VideoWallpaperSection.kt
+index 812811d..4655327 100644
+--- a/src/com/android/settings/themes/VideoWallpaperSection.kt
++++ b/src/com/android/settings/themes/VideoWallpaperSection.kt
+@@ -356,21 +356,23 @@ private fun VideoPreview(file: File) {
+         )
+         return
+     }
+-    AndroidView(
+-        factory = { context ->
+-            VideoView(context).apply {
+-                setOnPreparedListener { mp ->
+-                    mp.isLooping = true
+-                    mp.setVolume(0f, 0f)
+-                    start()
++    // The active file is overwritten in place. Reopen it only when the selection changes.
++    key(file, file.lastModified()) {
++        AndroidView(
++            factory = { context ->
++                VideoView(context).apply {
++                    setOnPreparedListener { mp ->
++                        mp.isLooping = true
++                        mp.setVolume(0f, 0f)
++                        start()
++                    }
++                    setVideoPath(file.absolutePath)
+                 }
+-            }
+-        },
+-        update = { view ->
+-            view.setVideoPath(file.absolutePath)
+-        },
+-        modifier = Modifier.fillMaxSize()
+-    )
++            },
++            onRelease = { it.stopPlayback() },
++            modifier = Modifier.fillMaxSize()
++        )
++    }
+ }
+ 
+ @Composable
+diff --git a/src/com/android/settings/themes/VideoWallpaperService.kt b/src/com/android/settings/themes/VideoWallpaperService.kt
+index 2e31913..85e3dbc 100644
+--- a/src/com/android/settings/themes/VideoWallpaperService.kt
++++ b/src/com/android/settings/themes/VideoWallpaperService.kt
+@@ -22,6 +22,8 @@ import android.os.Handler
+ import android.os.Looper
+ import android.service.wallpaper.WallpaperService
+ import android.util.Log
++import android.view.Surface
++import android.view.SurfaceControl
+ import android.view.SurfaceHolder
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+@@ -44,6 +46,8 @@ class VideoWallpaperService : WallpaperService() {
+ 
+     private inner class VideoEngine : Engine(), Drawable.Callback {
+         private var image: Drawable? = null
++        private var canvasLayer: SurfaceControl? = null
++        private var canvasSurface: Surface? = null
+         private var decodeJob: Job? = null
+         private var mediaPlayer: MediaPlayer? = null
+         private var isVisible = false
+@@ -167,7 +171,7 @@ class VideoWallpaperService : WallpaperService() {
+                     Log.d(TAG, "MediaPlayer started (visible)")
+                 }
+             } else {
+-                if (pauseOnLock && mediaPlayer != null && mediaPlayer?.isPlaying == true) {
++                if (pauseOnLock && isPrepared && mediaPlayer?.isPlaying == true) {
+                     mediaPlayer?.pause()
+                     Log.d(TAG, "MediaPlayer paused (not visible)")
+                 }
+@@ -184,6 +188,13 @@ class VideoWallpaperService : WallpaperService() {
+         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+             super.onSurfaceChanged(holder, format, width, height)
+             activeHolder = holder
++            canvasLayer?.let { layer ->
++                if (width > 0 && height > 0) {
++                    SurfaceControl.Transaction().use {
++                        it.setBufferSize(layer, width, height).apply()
++                    }
++                }
++            }
+             image?.let { invalidateDrawable(it) }
+         }
+ 
+@@ -268,12 +279,30 @@ class VideoWallpaperService : WallpaperService() {
+             handler?.removeCallbacks(what, who)
+         }
+ 
++        // lockCanvas connects a software producer until the surface is destroyed.
++        // Reserve the engine surface for MediaPlayer across image-to-video switches.
++        private fun drawingSurface(holder: SurfaceHolder): Surface {
++            canvasSurface?.let { return it }
++            val parent = getRenderingSurfaceControl()
++            check(parent != null && parent.isValid)
++            val frame = holder.surfaceFrame
++            val layer = SurfaceControl.Builder()
++                .setName("Wallpaper image")
++                .setParent(parent)
++                .setBufferSize(frame.width().coerceAtLeast(1), frame.height().coerceAtLeast(1))
++                .build()
++            canvasLayer = layer
++            SurfaceControl.Transaction().use { it.setLayer(layer, 1).show(layer).apply() }
++            return Surface(layer).also { canvasSurface = it }
++        }
++
+         override fun invalidateDrawable(who: Drawable) {
+             val holder = activeHolder ?: return
+             if (who !== image || !isVisible || !holder.surface.isValid) return
+             try {
+                 // Software drawing lets AnimatedImageDrawable schedule the next frame.
+-                val canvas = holder.lockCanvas() ?: return
++                val surface = drawingSurface(holder)
++                val canvas = surface.lockCanvas(null)
+                 try {
+                     canvas.drawColor(android.graphics.Color.BLACK)
+                     val scale = maxOf(canvas.width.toFloat() / who.intrinsicWidth,
+@@ -284,7 +313,7 @@ class VideoWallpaperService : WallpaperService() {
+                     canvas.scale(scale, scale)
+                     who.draw(canvas)
+                 } finally {
+-                    holder.unlockCanvasAndPost(canvas)
++                    surface.unlockCanvasAndPost(canvas)
+                 }
+             } catch (e: RuntimeException) {
+                 Log.w(TAG, "Wallpaper surface unavailable", e)
+@@ -356,13 +385,16 @@ class VideoWallpaperService : WallpaperService() {
+ 
+         private fun createMediaPlayer(holder: SurfaceHolder, wallpaperFile: File) {
+             try {
+-                mediaPlayer = MediaPlayer().apply {
++                val player = MediaPlayer()
++                mediaPlayer = player
++                player.apply {
+                     setSurface(holder.surface)
+-                    setDataSource(wallpaperFile.absolutePath)
++                    wallpaperFile.inputStream().use { setDataSource(it.fd) }
+                     isLooping = true
+                     setVolume(0f, 0f)
+ 
+                     setOnPreparedListener { mp ->
++                        if (mp !== mediaPlayer || activeHolder !== holder) return@setOnPreparedListener
+                         isPrepared = true
+                         Log.d(TAG, "MediaPlayer prepared")
+ 
+@@ -374,7 +406,8 @@ class VideoWallpaperService : WallpaperService() {
+                         }
+                     }
+ 
+-                    setOnErrorListener { _, what, extra ->
++                    setOnErrorListener { mp, what, extra ->
++                        if (mp !== mediaPlayer) return@setOnErrorListener true
+                         Log.e(TAG, "MediaPlayer error: what=$what, extra=$extra")
+                         val errorMsg = getErrorMessage(what)
+                         releaseWallpaper()
+@@ -436,8 +469,10 @@ class VideoWallpaperService : WallpaperService() {
+ 
+         private fun drawErrorMessage(holder: SurfaceHolder, message: String) {
+             var canvas: Canvas? = null
++            var surface: Surface? = null
+             try {
+-                canvas = holder.lockCanvas()
++                surface = drawingSurface(holder)
++                canvas = surface.lockCanvas(null)
+                 if (canvas != null) {
+                     canvas.drawColor(-0xe3e4e1)
+ 
+@@ -480,9 +515,9 @@ class VideoWallpaperService : WallpaperService() {
+             } catch (e: Exception) {
+                 Log.e(TAG, "Error drawing error message: ${e.message}")
+             } finally {
+-                if (canvas != null) {
++                if (canvas != null && surface != null) {
+                     try {
+-                        holder.unlockCanvasAndPost(canvas)
++                        surface.unlockCanvasAndPost(canvas)
+                     } catch (e: Exception) {
+                         Log.e(TAG, "Error unlocking canvas: ${e.message}")
+                     }
+@@ -499,12 +534,14 @@ class VideoWallpaperService : WallpaperService() {
+                 handler?.removeCallbacksAndMessages(it)
+                 image = null
+             }
++            canvasSurface?.release()
++            canvasSurface = null
++            canvasLayer?.let { layer ->
++                SurfaceControl.Transaction().use { it.remove(layer).apply() }
++                canvasLayer = null
++            }
+             mediaPlayer?.let {
+                 try {
+-                    if (it.isPlaying) {
+-                        it.stop()
+-                    }
+-                    it.reset()
+                     it.release()
+                 } catch (e: Exception) {
+                     Log.e(TAG, "Error releasing MediaPlayer: ${e.message}")

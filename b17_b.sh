@@ -1138,7 +1138,7 @@ stage_artifacts() {
 
     # Keep the release ZIP and drop duplicate OTA ZIPs from upload staging.
     case "$TARGET" in
-        lineage|axion|risingos) rm -f -- *-ota.zip ;;
+        lineage|axion|risingos|penguinos) rm -f -- *-ota.zip ;;
     esac
 }
 

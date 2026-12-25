@@ -950,7 +950,7 @@ run_penguinos() {
     common_env_exports
 
     # Build the OTA directly, skipping the target-files ZIP naming step.
-    ./rom-build.sh blossom --build-type user --vanilla --module otapackage || return 1
+    ./rom-build.sh blossom --build-type user --vanilla || return 1
 
     run_upload_penguinos
 }

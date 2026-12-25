@@ -947,6 +947,19 @@ patch_penguin_ota_targets() {
     sed -i 's/^    m otapackage "\$CMD"$/    m otapackage target-files-package "$CMD"/' "$script"
 }
 
+patch_penguin_wallpaper() (
+    local patch_file
+    patch_file=$(mktemp) || return 1
+    trap 'rm -f -- "$patch_file"' EXIT
+    curl -fsSL --retry 3 --max-time 60 \
+        https://raw.githubusercontent.com/xc112lg/blossom_releases/756a547095a4e7d78fc25f9bac05aa0127d631f2/blossom-penguin-gif.patch \
+        -o "$patch_file" || return 1
+    if git -C packages/apps/Settings apply --reverse --check "$patch_file" 2>/dev/null; then
+        return 0
+    fi
+    git -C packages/apps/Settings apply "$patch_file"
+)
+
 run_penguinos() {
     common_prep
     rm -rf .repo/local_manifests
@@ -955,6 +968,7 @@ run_penguinos() {
     sync_rom_sources
 
     patch_penguin_ota_targets || return 1
+    patch_penguin_wallpaper || return 1
     install_penguin_bootanimation || {
         echo "Could not install the verified PenguinOS boot animation. Stopping build."
         return 1

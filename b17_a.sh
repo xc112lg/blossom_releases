@@ -838,7 +838,7 @@ run_lunaris() {
     common_prep
     rm -rf .repo/local_manifests packages/apps/Evolver vendor/extras
     repo init -u https://github.com/Lunaris-AOSP/android -b 16.2 --git-lfs --depth=1
-    git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
+    git clone https://github.com/xc112lg/blossom_manifest.git -b main .repo/local_manifests
     sync_rom_sources
 
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1

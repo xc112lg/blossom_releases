@@ -934,6 +934,19 @@ install_penguin_bootanimation() (
     chmod 644 "$tmp" && mv -f -- "$tmp" "$dest"
 )
 
+patch_penguin_ota_targets() {
+    local script=vendor/aospa/build.sh
+    # package_name.py needs the ZIP, while otapackage only requires its directory.
+    if grep -Fqx '    m otapackage target-files-package "$CMD"' "$script"; then
+        return 0
+    fi
+    if ! grep -Fqx '    m otapackage "$CMD"' "$script"; then
+        echo "Could not locate the PenguinOS OTA build command in $script" >&2
+        return 1
+    fi
+    sed -i 's/^    m otapackage "\$CMD"$/    m otapackage target-files-package "$CMD"/' "$script"
+}
+
 run_penguinos() {
     common_prep
     rm -rf .repo/local_manifests
@@ -941,6 +954,7 @@ run_penguinos() {
     git clone https://github.com/xc112lg/blossom_manifest.git -b aospa .repo/local_manifests || return 1
     sync_rom_sources
 
+    patch_penguin_ota_targets || return 1
     install_penguin_bootanimation || {
         echo "Could not install the verified PenguinOS boot animation. Stopping build."
         return 1
@@ -949,7 +963,6 @@ run_penguinos() {
     . build/envsetup.sh
     common_env_exports
 
-    # Build the OTA directly, skipping the target-files ZIP naming step.
     ./rom-build.sh blossom --build-type user --vanilla || return 1
 
     run_upload_penguinos

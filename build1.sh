@@ -765,7 +765,7 @@ run_upload_evolution() {
     stage_artifacts
     release_and_notify \
         "EvolutionX-16.0-$(date '+%Y%m%d')" \
-        "https://github.com/Evolution-X/manifest/raw/bka/Banner.png" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/evolution.png" \
         "EvolutionX-16.0" \
         "Evolution-X" \
         "NFC not working" \
@@ -782,7 +782,7 @@ run_upload_derpfest() {
     stage_artifacts
     release_and_notify \
         "DerpFest-16.2-$(date '+%Y%m%d')" \
-        "https://avatars.githubusercontent.com/u/95412874?s=200&v=4" \
+        "https://raw.githubusercontent.com/xc112lg/banner/main/derpfest.png" \
         "DerpFest 16.2" \
         "DerpFest" \
         "NFC not working" \

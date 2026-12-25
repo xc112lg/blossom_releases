@@ -948,16 +948,21 @@ patch_penguin_ota_targets() {
 }
 
 patch_penguin_wallpaper() (
-    local patch_file
-    patch_file=$(mktemp) || return 1
-    trap 'rm -f -- "$patch_file"' EXIT
-    curl -fsSL --retry 3 --max-time 60 \
-        https://raw.githubusercontent.com/xc112lg/blossom_releases/756a547095a4e7d78fc25f9bac05aa0127d631f2/blossom-penguin-gif.patch \
-        -o "$patch_file" || return 1
-    if git -C packages/apps/Settings apply --reverse --check "$patch_file" 2>/dev/null; then
+    local tmp
+    local base=https://raw.githubusercontent.com/xc112lg/blossom_releases/91ebcf807bcfc6ad7072da04137420925c4a4c7d
+    tmp=$(mktemp -d) || return 1
+    trap 'rm -rf -- "$tmp"' EXIT
+    local settings=packages/apps/Settings
+    curl -fsSL --retry 3 --max-time 60 "$base/blossom-penguin-mp4.patch" -o "$tmp/mp4.patch" || return 1
+    if git -C "$settings" apply --reverse --check "$tmp/mp4.patch" 2>/dev/null; then
         return 0
     fi
-    git -C packages/apps/Settings apply "$patch_file"
+    # An incremental checkout may already have the original GIF renderer.
+    curl -fsSL --retry 3 --max-time 60 "$base/blossom-penguin-gif.patch" -o "$tmp/gif.patch" || return 1
+    if ! git -C "$settings" apply --reverse --check "$tmp/gif.patch" 2>/dev/null; then
+        git -C "$settings" apply "$tmp/gif.patch" || return 1
+    fi
+    git -C "$settings" apply "$tmp/mp4.patch"
 )
 
 run_penguinos() {

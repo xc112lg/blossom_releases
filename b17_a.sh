@@ -432,12 +432,15 @@ fi
 run_evolution() {
     common_prep
     rm -rf .repo/local_manifests packages/apps/Evolver vendor/extras
-    repo init -u https://github.com/Evolution-X/manifest -b cnb-q2 --git-lfs --depth=1
-    git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
-    sync_rom_sources
+    repo init -u https://github.com/Evolution-X/manifest -b cnb-q2 --git-lfs --depth=1 || return $?
+    git clone https://github.com/xc112lg/blossom_manifest.git -b 17-evolution-qpr2 .repo/local_manifests || return $?
+    sync_rom_sources || return $?
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     apply_soong_patches_q2 || return 1
-    . build/envsetup.sh
+    local PATH="$PATH"
+    PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF '/home/ubuntu/luna/build/soong/bin' | paste -sd: -)"
+    export PATH
+    . build/envsetup.sh || return $?
 
 common_env_exports
     cat build/soong/scripts/gen_build_prop.py
@@ -460,9 +463,9 @@ git -C vendor/extras diff -- evolution.mk
     # sed -i '/<string-array name="emoji_style_values">/,/<\/string-array>/{/<item>android<\/item>/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/fonts_customization_emoji_\(ios\|samsung\|swiftui\|facebook\)\.xml/d' vendor/extras/evolution.mk
 
-    lunch lineage_blossom-cp4a-user
-    m installclean
-    m evolution
+    lunch lineage_blossom-cp4a-user || return $?
+    m installclean || return $?
+    m evolution || return $?
 
     run_upload_evolution
 }

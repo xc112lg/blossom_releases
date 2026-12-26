@@ -353,7 +353,7 @@ common_env_exports() {
     sed -i '$a -include vendor/evolution-priv/keys/keys.mk' device/xiaomi/blossom/lineage_blossom.mk
     sed -i '$a SELINUX_IGNORE_NEVERALLOWS := true' device/xiaomi/blossom/BoardConfig.mk
        # source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
-   source <(curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/rbe_env.sh) >/dev/null 2>&1
+   source <(curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/${1:-rbe_env.sh}) >/dev/null 2>&1
    set +x
    # Refresh the filter with RBE and Android environment variables.
    # Both stdout and stderr remain filtered.
@@ -442,7 +442,7 @@ run_evolution() {
     export PATH
     . build/envsetup.sh || return $?
 
-common_env_exports
+    common_env_exports rbe_env_qpr2.sh
     cat build/soong/scripts/gen_build_prop.py
 
 perl -i.bak -pe '

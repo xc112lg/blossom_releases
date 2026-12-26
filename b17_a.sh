@@ -393,7 +393,7 @@ fi
 run_evolution() {
     common_prep
     rm -rf .repo/local_manifests packages/apps/Evolver vendor/extras
-    repo init -u https://github.com/Evolution-X/manifest -b cnb --git-lfs --depth=1
+    repo init -u https://github.com/Evolution-X/manifest -b cnb-q2 --git-lfs --depth=1
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
     sync_rom_sources
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
@@ -421,7 +421,7 @@ git -C vendor/extras diff -- evolution.mk
     # sed -i '/<string-array name="emoji_style_values">/,/<\/string-array>/{/<item>android<\/item>/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/fonts_customization_emoji_\(ios\|samsung\|swiftui\|facebook\)\.xml/d' vendor/extras/evolution.mk
 
-    lunch lineage_blossom-cp2a-user
+    lunch lineage_blossom-cp4a-user
     m installclean
     m evolution
 

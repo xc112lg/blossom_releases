@@ -285,6 +285,45 @@ apply_soong_patches() (
     fi
 )
 
+apply_soong_patches_q2() (
+    set -o pipefail
+    local soong=build/soong
+    local stamp head
+    stamp="$(git -C "$soong" rev-parse --absolute-git-dir)/soong-patches.done" || return 1
+    head=$(git -C "$soong" rev-parse HEAD) || return 1
+    if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$head" ]; then
+        echo "Soong patches already applied at $head, skipping."
+        return 0
+    fi
+    local r8_patch
+    r8_patch=$(curl -fsSL https://github.com/xc112lg/lg_releases/raw/refs/heads/main/0001-java-Run-local-r8-in-highmem_pool-evo-cnb-q2.patch) || return 1
+    if printf '%s\n' "$r8_patch" | git -C "$soong" apply --reverse --check >/dev/null 2>&1; then
+        echo "Soong R8 patch already applied, skipping."
+    else
+        printf '%s\n' "$r8_patch" | git -C "$soong" am || return 1
+    fi
+
+    if grep -Fq 'debug.SetMemoryLimit(55 * 1024 * 1024 * 1024)' "$soong/cmd/soong_build/main.go"; then
+        echo "Soong memory limit patch already applied, skipping."
+    else
+        local memory_patch
+        memory_patch=$(mktemp) || return 1
+        trap 'rm -f -- "$memory_patch"' EXIT
+        curl -fsSL https://github.com/xc112lg/build_soong/commit/79778bd182d3d06aadf8be9e6d8b3abae15bdb77.patch -o "$memory_patch" || return 1
+        if git -C "$soong" apply --check "$memory_patch"; then
+            git -C "$soong" am "$memory_patch"
+        elif [ "${1:-}" = "--allow-memory-fallback" ]; then
+            echo "Soong memory patch does not apply. Continuing with GOMEMLIMIT and GOGC."
+        else
+            return 1
+        fi
+    fi
+    git -C "$soong" rev-parse HEAD > "$stamp" || return 1
+)
+
+
+
+
 common_env_exports() {
     local build_prop=build/soong/scripts/gen_build_prop.py
     if [ -f "$build_prop" ]; then
@@ -397,7 +436,7 @@ run_evolution() {
     git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests
     sync_rom_sources
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
-    apply_soong_patches || return 1
+    apply_soong_patches_q2 || return 1
     . build/envsetup.sh
 
 common_env_exports

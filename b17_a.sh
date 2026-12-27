@@ -463,6 +463,23 @@ git -C vendor/extras diff -- evolution.mk
     # sed -i '/<string-array name="emoji_style_values">/,/<\/string-array>/{/<item>android<\/item>/!{/<item>/d}}' packages/apps/Evolver/res/values/evolution_arrays.xml
     # sed -i '/fonts_customization_emoji_\(ios\|samsung\|swiftui\|facebook\)\.xml/d' vendor/extras/evolution.mk
 
+    # The blossom patch restores this hidden API during envsetup.
+    python3 - frameworks/base/telephony/java/android/telephony/SubscriptionManager.java <<'PY_HIDE' || return 1
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+method = """    @TelephonyManager.SimState
+    public static int getSimStateForSlotIndex(int slotIndex) {"""
+old = "     *\n     * @hide\n     */\n" + method
+fixed = "     */\n    @Hide\n" + method
+if old in source:
+    path.write_text(source.replace(old, fixed, 1))
+elif fixed not in source:
+    sys.exit("Unexpected SubscriptionManager.getSimStateForSlotIndex declaration")
+PY_HIDE
+
     lunch lineage_blossom-cp4a-user || return $?
     m installclean || return $?
     m evolution || return $?

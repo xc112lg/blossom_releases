@@ -1651,7 +1651,17 @@ run_rr() {
     common_env_exports || return 1
 
     rm -f -- out/target/product/blossom/ResurrectedRemix-*-blossom.zip || return 1
-    brunch blossom || return 1
+    local tree=device/xiaomi/blossom
+    if [[ -f "$tree/lineage_blossom.mk" ]]; then
+        mv "$tree/lineage_blossom.mk" "$tree/rr_blossom.mk" || return 1
+    fi
+    sed -i 's/lineage_blossom/rr_blossom/g' "$tree/AndroidProducts.mk" "$tree/rr_blossom.mk" || return 1
+    sed -i 's|vendor/lineage/config/common_full_phone.mk|vendor/rr/config/common_full_phone.mk|g' "$tree/rr_blossom.mk" || return 1
+
+    # RR's breakfast defaults to lineage_ for a bare codename.
+    local aosp_target_release
+    source vendor/rr/vars/aosp_target_release || return 1
+    brunch "rr_blossom-${aosp_target_release:?}-userdebug" || return 1
     run_upload_rr
 }
 

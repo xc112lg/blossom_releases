@@ -1657,6 +1657,10 @@ run_rr() {
     fi
     sed -i 's/lineage_blossom/rr_blossom/g' "$tree/AndroidProducts.mk" "$tree/rr_blossom.mk" || return 1
     sed -i 's|vendor/lineage/config/common_full_phone.mk|vendor/rr/config/common_full_phone.mk|g' "$tree/rr_blossom.mk" || return 1
+    local keys_include="-include vendor/evolution-priv/keys/keys.mk"
+    grep -Fxq -- "$keys_include" "$tree/rr_blossom.mk" ||
+        printf '\n%s\n' "$keys_include" >> "$tree/rr_blossom.mk" || return 1
+
 
     # RR's breakfast defaults to lineage_ for a bare codename.
     local aosp_target_release

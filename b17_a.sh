@@ -331,6 +331,7 @@ common_env_exports() {
             sed -i 's/^\([[:space:]]*\)props\.append("ro\.adb\.secure=1")/\1# props.append("ro.adb.secure=1")/' "$build_prop" || return 1
     fi
     export TARGET_USES_PICO_GAPPS=true
+    export RR_MAINTAINER="xc112lg"
     export TARGET_INCLUDE_VIA=true
     export TARGET_INCLUDE_REVAMPED=true
     export SELINUX_IGNORE_NEVERALLOWS=true

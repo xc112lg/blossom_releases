@@ -1658,7 +1658,7 @@ run_upload_rr() {
     stage_artifacts
     release_and_notify \
         "ResurrectedRemix-17-$(date '+%Y%m%d')" \
-        "https://raw.githubusercontent.com/ResurrectedRemixOS/manifest/rr-17.0/Manifests_Banner.png" \
+        "https://github.com/xc112lg/banner/raw/refs/heads/main/resuremix.png" \
         "Resurrected Remix 17" \
         "ResurrectedRemix" \
         "NFC not working" \

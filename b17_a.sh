@@ -433,7 +433,7 @@ run_evolution() {
     common_prep
     rm -rf .repo/local_manifests packages/apps/Evolver vendor/extras
     repo init -u https://github.com/Evolution-X/manifest -b cnb-q2 --git-lfs --depth=1 || return $?
-    git clone https://github.com/xc112lg/blossom_manifest.git -b 17-evolution-qpr2 .repo/local_manifests || return $?
+    git clone https://github.com/xc112lg/blossom_manifest.git -b 17-evolution-qpr2-fixes .repo/local_manifests || return $?
     sync_rom_sources || return $?
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     apply_soong_patches_q2 || return 1

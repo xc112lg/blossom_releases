@@ -1661,6 +1661,11 @@ run_rr() {
     grep -Fxq -- "$keys_include" "$tree/rr_blossom.mk" ||
         printf '\n%s\n' "$keys_include" >> "$tree/rr_blossom.mk" || return 1
 
+    # The prebuilt MediaTek telephony JAR fails dex2oat verification on RR.
+    local dexpreopt_config='$(call add-product-dex-preopt-module-config,mediatek-telephony-common,disable)'
+    if ! grep -Fxq -- "$dexpreopt_config" "$tree/rr_blossom.mk"; then
+        printf '\n%s\n' "$dexpreopt_config" >> "$tree/rr_blossom.mk" || return 1
+    fi
 
     # RR's breakfast defaults to lineage_ for a bare codename.
     local aosp_target_release

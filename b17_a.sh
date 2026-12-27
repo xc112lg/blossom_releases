@@ -169,8 +169,8 @@ TARGET="${1:-}"
 MODE="${2:-build}"
 
 usage() {
-    echo "Usage: $0 <lunaris|lineage|evolution|axion|crdroid|derpfest|alphadroid|mist|infinity|penguinos|risingos> [build|upload]"
-    echo "   or: curl -sf <url> | bash -s <lunaris|lineage|evolution|axion|crdroid|derpfest|alphadroid|mist|infinity|penguinos|risingos> [build|upload]"
+    echo "Usage: $0 <lunaris|lineage|evolution|axion|crdroid|derpfest|alphadroid|mist|infinity|penguinos|risingos|rr> [build|upload]"
+    echo "   or: curl -sf <url> | bash -s <lunaris|lineage|evolution|axion|crdroid|derpfest|alphadroid|mist|infinity|penguinos|risingos|rr> [build|upload]"
     echo ""
     echo "  build   (default) run the full pipeline: build + stage + release + notify"
     echo "  upload  skip the build, only stage + release + notify using whatever is"
@@ -181,7 +181,7 @@ usage() {
 [ -z "$TARGET" ] && usage
 
 case "$TARGET" in
-    lunaris|lineage|evolution|axion|crdroid|derpfest|alphadroid|mist|infinity|penguinos|risingos) ;;
+    lunaris|lineage|evolution|axion|crdroid|derpfest|alphadroid|mist|infinity|penguinos|risingos|rr) ;;
     *)
         echo "✗ Unknown target: '$TARGET'"
         usage
@@ -1163,7 +1163,13 @@ stage_artifacts() {
     local repo="${RELEASE_REPO:-blossom_releases}"
 
     local built_zips=(out/target/product/*/*.zip)
-    if [[ "$TARGET" == penguinos ]]; then
+    if [[ "$TARGET" == rr ]]; then
+        built_zips=(out/target/product/blossom/ResurrectedRemix-*-blossom.zip)
+        if [[ ${#built_zips[@]} -ne 1 || ! -s "${built_zips[0]}" ]]; then
+            echo "Expected one nonempty Resurrected Remix Blossom ZIP." >&2
+            exit 1
+        fi
+    elif [[ "$TARGET" == penguinos ]]; then
         built_zips=(out/target/product/blossom/PenguinOS-*-blossom.zip)
         if [[ ${#built_zips[@]} -ne 1 || ! -s "${built_zips[0]}" ]]; then
             echo "Expected one nonempty PenguinOS Blossom release ZIP in the product directory." >&2
@@ -1632,6 +1638,35 @@ Builder dont check its own build"
 }
 
 # ------------------------------------------------------------------------------
+# Variant: Resurrected Remix
+# ------------------------------------------------------------------------------
+run_rr() {
+    common_prep || return 1
+    repo init -u https://github.com/ResurrectedRemixOS/manifest -b rr-17.0 --git-lfs --depth=1 || return 1
+    git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests || return 1
+    sync_rom_sources || return 1
+    apply_soong_patches || return 1
+    . build/envsetup.sh || return 1
+    common_env_exports || return 1
+
+    rm -f -- out/target/product/blossom/ResurrectedRemix-*-blossom.zip || return 1
+    brunch blossom || return 1
+    run_upload_rr
+}
+
+run_upload_rr() {
+    stage_artifacts
+    release_and_notify \
+        "ResurrectedRemix-17-$(date '+%Y%m%d')" \
+        "https://raw.githubusercontent.com/ResurrectedRemixOS/manifest/rr-17.0/Manifests_Banner.png" \
+        "Resurrected Remix 17" \
+        "ResurrectedRemix" \
+        "NFC not working" \
+        "Initial Blossom build" \
+        "Unofficial build"
+}
+
+# ------------------------------------------------------------------------------
 # Dispatch
 # ------------------------------------------------------------------------------
 if ! command -v python3 >/dev/null; then
@@ -1656,6 +1691,7 @@ if [ "$MODE" = "upload" ]; then
         mist)      run_upload_mist ;;
         infinity)  run_upload_infinity ;;
         penguinos) run_upload_penguinos ;;
+        rr)        run_upload_rr ;;
         risingos)  run_upload_risingos ;;
     esac
     echo "✓ Finished blossom upload-only: $TARGET"
@@ -1672,6 +1708,7 @@ else
         mist)      run_mist || exit $? ;;
         infinity)  run_infinity || exit $? ;;
         penguinos) run_penguinos || exit $? ;;
+        rr)        run_rr || exit $? ;;
         risingos)  run_risingos || exit $? ;;
     esac
     echo "✓ Finished blossom build: $TARGET"

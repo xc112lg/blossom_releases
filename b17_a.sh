@@ -1644,7 +1644,7 @@ Builder dont check its own build"
 run_rr() {
     common_prep || return 1
     repo init -u https://github.com/ResurrectedRemixOS/manifest -b rr-17.0 --git-lfs --depth=1 || return 1
-    git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests || return 1
+    git clone https://github.com/xc112lg/blossom_manifest.git -b 17-rr .repo/local_manifests || return 1
     sync_rom_sources || return 1
     apply_soong_patches || return 1
     . build/envsetup.sh || return 1

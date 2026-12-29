@@ -289,7 +289,7 @@ apply_soong_patches_q2() (
     set -o pipefail
     local soong=build/soong
     local stamp head
-    stamp="$(git -C "$soong" rev-parse --absolute-git-dir)/soong-patches.done" || return 1
+    stamp="$(git -C "$soong" rev-parse --absolute-git-dir)/soong-patches-q2-v2.done" || return 1
     head=$(git -C "$soong" rev-parse HEAD) || return 1
     if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$head" ]; then
         echo "Soong patches already applied at $head, skipping."
@@ -303,13 +303,14 @@ apply_soong_patches_q2() (
         printf '%s\n' "$r8_patch" | git -C "$soong" am || return 1
     fi
 
-    if grep -Fq 'debug.SetMemoryLimit(55 * 1024 * 1024 * 1024)' "$soong/cmd/soong_build/main.go"; then
+    if grep -Fq 'debug.SetMemoryLimit(55 * 1024 * 1024 * 1024)' "$soong/cmd/soong_build/main.go" &&
+        grep -Fq 'debug.SetGCPercent(25)' "$soong/cmd/soong_build/main.go"; then
         echo "Soong memory limit patch already applied, skipping."
     else
         local memory_patch
         memory_patch=$(mktemp) || return 1
         trap 'rm -f -- "$memory_patch"' EXIT
-        curl -fsSL https://github.com/xc112lg/build_soong/commit/79778bd182d3d06aadf8be9e6d8b3abae15bdb77.patch -o "$memory_patch" || return 1
+        curl -fsSL https://raw.githubusercontent.com/xc112lg/blossom_releases/refs/heads/17-evolution-qpr2/0001-soong-memory-defaults-evo-cnb-q2.patch -o "$memory_patch" || return 1
         if git -C "$soong" apply --check "$memory_patch"; then
             git -C "$soong" am "$memory_patch"
         elif [ "${1:-}" = "--allow-memory-fallback" ]; then

@@ -1,0 +1,26 @@
+From 091a3e12afc8dc0ffa0bb3a55dc6ee98f970cab9 Mon Sep 17 00:00:00 2001
+From: xc112lg <cabreraconte880@gmail.com>
+Date: Tue, 29 Dec 2026 19:47:12 +0000
+Subject: [PATCH] soong: Set memory and GC defaults for Evolution QPR2
+
+Reuse the existing runtime/debug import and preserve configureSoongGC overrides. Default to a 55 GiB soft memory limit and a GC target of 25 before parsing build flags.
+---
+ cmd/soong_build/main.go | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/cmd/soong_build/main.go b/cmd/soong_build/main.go
+index 840e32c..0a2fa3b 100644
+--- a/cmd/soong_build/main.go
++++ b/cmd/soong_build/main.go
+@@ -312,6 +312,8 @@ func configureSoongGC(availableEnv map[string]string) {
+ }
+ 
+ func main() {
++	debug.SetMemoryLimit(55 * 1024 * 1024 * 1024)
++	debug.SetGCPercent(25)
+ 	flag.Parse()
+ 
+ 	if cmdlineArgs.Memprofile == "" {
+-- 
+2.34.1
+

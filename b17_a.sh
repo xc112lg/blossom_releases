@@ -429,11 +429,15 @@ fi
 # ------------------------------------------------------------------------------
 # Variant: Evolution X
 # ------------------------------------------------------------------------------
+clone_evolution_local_manifest() {
+    git clone https://github.com/xc112lg/blossom_manifest.git -b 17-evolution-qpr2-fixes .repo/local_manifests
+}
+
 run_evolution() {
     common_prep
     rm -rf .repo/local_manifests packages/apps/Evolver vendor/extras
     repo init -u https://github.com/Evolution-X/manifest -b cnb-q2 --git-lfs --depth=1 || return $?
-    git clone https://github.com/xc112lg/blossom_manifest.git -b 17-evolution-qpr2-fixes .repo/local_manifests || return $?
+    clone_evolution_local_manifest || return $?
     sync_rom_sources || return $?
     #source <(curl -sf https://raw.githubusercontent.com/xc112lg/scripts/refs/heads/lunaris/rbe8.sh) >/dev/null 2>&1
     apply_soong_patches_q2 || return 1
@@ -1143,13 +1147,13 @@ patch_rising_openssl_visibility() {
 
 run_risingos() {
     common_prep || return 1
-    repo init -u https://github.com/RisingOS-Revived/android.git -b seventeen --git-lfs --depth=1 || return 1
-    git clone https://github.com/xc112lg/blossom_manifest.git -b 17 .repo/local_manifests || return 1
-    sync_rom_sources
+    repo init -u https://github.com/RisingOS-Revived/android.git -b seventeen-qpr2 --git-lfs --depth=1 || return 1
+    clone_evolution_local_manifest || return 1
+    sync_rom_sources || return 1
     patch_rising_openssl_visibility || return 1
-    apply_soong_patches || return 1
-    . build/envsetup.sh
-    common_env_exports || return 1
+    apply_soong_patches_q2 || return 1
+    . build/envsetup.sh || return 1
+    common_env_exports rbe_env_qpr2.sh || return 1
 
     export WITH_GMS=false
     export RISING_DEFAULT_FONTS_ONLY=true

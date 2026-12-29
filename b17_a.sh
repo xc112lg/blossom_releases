@@ -249,8 +249,25 @@ common_prep() {
     # sudo apt install patchelf -y >/dev/null 2>&1
 }
 
+repair_build_envsetup_link() {
+    local envsetup=build/envsetup.sh target=build/make/envsetup.sh backup
+    if [ -f "$envsetup" ] && [ ! -L "$envsetup" ] && [ -f "$target" ]; then
+        backup=$(mktemp build/envsetup.sh.before-symlink.XXXXXX) || return 1
+        cp -p -- "$envsetup" "$backup" || return 1
+        if grep -Fq '# >>> queue-boy automatic RBE envsetup' "$backup" &&
+            ! grep -Fq '# >>> queue-boy automatic RBE envsetup' "$target"; then
+            printf '\n' >> "$target" || return 1
+            sed -n '/^# >>> queue-boy automatic RBE envsetup$/,/^# <<< queue-boy automatic RBE envsetup$/p' \
+                "$backup" >> "$target" || return 1
+        fi
+        ln -sfn make/envsetup.sh "$envsetup" || return 1
+        echo "Restored $envsetup symlink; previous file saved as $backup"
+    fi
+}
+
 sync_rom_sources() (
     set -o pipefail
+    repair_build_envsetup_link || return 1
     curl -sf https://raw.githubusercontent.com/xc112lg/lg_releases/refs/heads/main/resync.sh | bash || echo "⚠ repo sync had errors, continuing anyway..." >&2
 )
 

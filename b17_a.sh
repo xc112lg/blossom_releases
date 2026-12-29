@@ -1163,6 +1163,20 @@ patch_rising_openssl_visibility() {
     done
 }
 
+apply_rising_r8_pool_fix() (
+    local pool_patch
+    pool_patch=$(mktemp) || return 1
+    trap 'rm -f -- "$pool_patch"' EXIT
+    curl -fsSL https://raw.githubusercontent.com/xc112lg/blossom_releases/refs/heads/17-evolution-qpr2/0001-rising-avoid-duplicate-r8-pool.patch \
+        -o "$pool_patch" || return 1
+    if git -C build/soong apply --reverse --check "$pool_patch" >/dev/null 2>&1; then
+        echo "RisingOS R8 pool fix already applied, skipping."
+    else
+        git -C build/soong apply --check "$pool_patch" || return 1
+        git -C build/soong am "$pool_patch" || return 1
+    fi
+)
+
 reset_rising_build_environment() {
     local rising_top rising_path rising_entry rising_var
     rising_top=$(pwd -P) || return 1
@@ -1194,6 +1208,7 @@ run_risingos() {
     sync_rom_sources || return 1
     patch_rising_openssl_visibility || return 1
     apply_soong_patches_q2 || return 1
+    apply_rising_r8_pool_fix || return 1
     reset_rising_build_environment || return 1
     . build/envsetup.sh || return 1
     common_env_exports rbe_env_qpr2.sh || return 1

@@ -1,0 +1,25 @@
+From ab3b458ecce81710e22301f3fa5c1097a636979f Mon Sep 17 00:00:00 2001
+From: xc112lg <cabreraconte880@gmail.com>
+Date: Tue, 29 Dec 2026 20:21:53 +0000
+Subject: [PATCH] RisingOS: Remove duplicate R8 high-memory pool field
+
+Keep android.HighmemPool added by the local R8 patch and remove the equivalent builtin pool field already present in RisingOS. This fixes Soong Java compilation without changing the selected pool.
+---
+ java/dex.go | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/java/dex.go b/java/dex.go
+index fa9dea7..71c3dba 100644
+--- a/java/dex.go
++++ b/java/dex.go
+@@ -513,7 +513,6 @@ var r8 = pctx.AndroidStaticRule("r8",
+ 			android.Expr,
+ 			config.JavaCmdTool,
+ 		},
+-		Pool:           blueprint.NewBuiltinPool("highmem_pool"),
+ 		Remote:         blueprint.RemoteEnabled,
+ 		RemotePlatform: blueprint.RemotePlatformJava16,
+ 	}, "outDir", "outDict", "outConfig", "outUsage", "outUsageZip", "outUsageDir", "outDepfile",
+-- 
+2.34.1
+

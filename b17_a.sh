@@ -1163,6 +1163,30 @@ patch_rising_openssl_visibility() {
     done
 }
 
+reset_rising_build_environment() {
+    local rising_top rising_path rising_entry rising_var
+    rising_top=$(pwd -P) || return 1
+    [ -f "$rising_top/build/make/core/envsetup.mk" ] || return 1
+    rising_path=
+    local -a rising_paths
+    IFS=: read -r -a rising_paths <<< "$PATH"
+    for rising_entry in "${rising_paths[@]}"; do
+        case "$rising_entry" in
+            *build/soong/bin|*build/soong/bin/)
+                [ "$rising_entry" = "$rising_top/build/soong/bin" ] || continue
+                ;;
+        esac
+        rising_path+="${rising_path:+:}$rising_entry"
+    done
+    export PATH="$rising_path"
+    export TOP="$rising_top" ANDROID_BUILD_TOP="$rising_top"
+    unset TARGET_PRODUCT TARGET_RELEASE TARGET_BUILD_VARIANT TARGET_BUILD_TYPE
+    unset BUILD_VAR_CACHE_READY cached_vars cached_abs_vars
+    while IFS= read -r rising_var; do
+        unset "$rising_var"
+    done < <(compgen -A variable var_cache_; compgen -A variable abs_var_cache_)
+}
+
 run_risingos() {
     common_prep || return 1
     repo init -u https://github.com/RisingOS-Revived/android.git -b seventeen-qpr2 --git-lfs --depth=1 || return 1
@@ -1170,8 +1194,10 @@ run_risingos() {
     sync_rom_sources || return 1
     patch_rising_openssl_visibility || return 1
     apply_soong_patches_q2 || return 1
+    reset_rising_build_environment || return 1
     . build/envsetup.sh || return 1
     common_env_exports rbe_env_qpr2.sh || return 1
+    reset_rising_build_environment || return 1
 
     export WITH_GMS=false
     export RISING_DEFAULT_FONTS_ONLY=true

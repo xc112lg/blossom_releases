@@ -1667,6 +1667,24 @@ run_rr() {
         printf '\n%s\n' "$dexpreopt_config" >> "$tree/rr_blossom.mk" || return 1
     fi
 
+    # Vanilla RR ships the AOSP ringtone picker.
+    local picker_res="$tree/overlay-rr-vanilla/packages/apps/Settings/res/values"
+    mkdir -p "$picker_res" || return 1
+    cat > "$picker_res/config.xml" <<'XML' || return 1
+<resources>
+    <string name="config_sound_picker_package_name" translatable="false">com.android.soundpicker</string>
+</resources>
+XML
+    local picker_overlay="PRODUCT_PACKAGE_OVERLAYS += $tree/overlay-rr-vanilla"
+    if ! grep -Fxq "$picker_overlay" "$tree/rr_blossom.mk"; then
+        cat >> "$tree/rr_blossom.mk" <<EOF || return 1
+
+ifneq (\$(WITH_GMS),true)
+$picker_overlay
+endif
+EOF
+    fi
+
     # RR's breakfast defaults to lineage_ for a bare codename.
     local aosp_target_release
     source vendor/rr/vars/aosp_target_release || return 1
